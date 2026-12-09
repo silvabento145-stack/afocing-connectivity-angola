@@ -4,12 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AFOCING - Login</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#ff6d00">
-<link rel="icon" href="logo-afoncing.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',Arial,sans-serif}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden;background:#ff6d00}
@@ -63,17 +59,10 @@ input:focus{outline:none;border-color:#ff6d00;background:white}
 <p class="footer">© 2026 AFOCING CONNECTIVITY ANGOLA • Todos os direitos<br>reservados</p>
 </div>
 <script>
-// ==== FIREBASE AFOCING ====
-const firebaseConfig = {
-  apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4",
-  authDomain: "afocing2.firebaseapp.com",
-  projectId: "afocing2",
-  storageBucket: "afocing2.firebasestorage.app",
-  messagingSenderId: "264229206415",
-  appId: "1:264229206415:web:b6265d273f9f98c6da33fa",
-  measurementId: "G-4S8V176MJ1"
-};
-firebase.initializeApp(firebaseConfig);
+// ==== SUPABASE AFOCING VIA PROXY ====
+const SUPABASE_URL = "https://afocing-proxy.vercel.app/api";
+const SUPABASE_KEY = "sb_publishable_No-xPi-EnlOFHXvtNZxvXg_JOiTgn0-";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // ======================================================
 function verSenha(){ let campo = document.getElementById('senha'); campo.type = campo.type === 'password' ? 'text' : 'password'; }
 async function entrar(){
@@ -82,23 +71,16 @@ async function entrar(){
   let erroEl = document.getElementById('erro');
   if(!email || !senha){ erroEl.innerText = '❌ Escreve email e senha!'; erroEl.style.display='block'; return; }
   document.getElementById('btnEntrar').innerText = 'A ENTRAR...';
-  try{
-    let cred = await firebase.auth().signInWithEmailAndPassword(email, senha);
-    let token = await cred.user.getIdToken();
-    document.getElementById('btnEntrar').innerText = 'ENTRAR NO PAINEL →';
-    let isDono = (email === 'silvabento145@gmail.com');
-    localStorage.setItem('afocing_logado','sim');
-    localStorage.setItem('afocing_user', email);
-    localStorage.setItem('afocing_tipo', isDono ? 'dono' : 'funcionario');
-    localStorage.setItem('afocing_token', token);
-    if(isDono){ mostrarLogado(email, '👑 Conta do DONO - Acesso total', 'Bem-vindo Dono 👑'); }
-    else { mostrarLogado(email, '👷 Conta de FUNCIONÁRIO', 'Bem-vindo 👋'); }
-  }catch(e){
-    document.getElementById('btnEntrar').innerText = 'ENTRAR NO PAINEL →';
-    erroEl.innerText = '❌ Email ou senha errada!';
-    erroEl.style.display='block';
-    console.log(e);
-  }
+  let {data, error} = await supabaseClient.auth.signInWithPassword({email: email, password: senha});
+  document.getElementById('btnEntrar').innerText = 'ENTRAR NO PAINEL →';
+  if(error){ erroEl.innerText = '❌ Email ou senha errada!'; erroEl.style.display='block'; return; }
+  let isDono = (email === 'silvabento145@gmail.com');
+  localStorage.setItem('afocing_logado','sim');
+  localStorage.setItem('afocing_user', email);
+  localStorage.setItem('afocing_tipo', isDono ? 'dono' : 'funcionario');
+  localStorage.setItem('afocing_token', data.session.access_token);
+  if(isDono){ mostrarLogado(email, '👑 Conta do DONO - Acesso total', 'Bem-vindo Dono 👑'); }
+  else { mostrarLogado(email, '👷 Conta de FUNCIONÁRIO', 'Bem-vindo 👋'); }
 }
 function mostrarLogado(email, tipoTexto, titulo){
   document.getElementById('mostraEmail').innerText = email;
@@ -125,9 +107,6 @@ if(localStorage.getItem('afocing_logado')==='sim'){
   let isDono = (em === 'silvabento145@gmail.com');
   mostrarLogado(em, isDono ? '👑 Conta do DONO - Acesso total' : '👷 Conta de FUNCIONÁRIO', isDono ? 'Bem-vindo Dono 👑' : 'Bem-vindo 👋');
 }
-// Sistema de instalação
-let deferredPrompt;
-window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt = e; });
 </script>
 </body>
 </html>
