@@ -6,6 +6,7 @@
   "background_color": "#ff6d00",
   "theme_color": "#ff6d00",
   "icons": [
-    { "src": "logo-afoncing.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "logo-afoncing.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "logo-afoncing.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
