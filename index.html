@@ -20,6 +20,7 @@ body::after{content:"";position:absolute;bottom:0;right:0;width:100%;height:100%
 .logo{width:135px;height:135px;object-fit:cover;background:#e8ddc8;border-radius:50%;padding:5px;display:block;margin:0 auto;border:6px solid white;box-shadow:0 4px 12px rgba(0,0,0,.15);margin-top:-65px}
 h1{color:#1a237e;font-size:26px;font-weight:800;margin-top:16px;line-height:1.2}
 .sub{color:#1a237e;font-weight:700;font-size:15px;margin-top:6px}
+.sub span{text-decoration:underline}
 .box-verde{background:#f8fafc;border-radius:12px;padding:16px;text-align:left;margin:14px 0}
 .box-verde p{font-size:14px;color:#111827;line-height:1.6;font-weight:500}
 input{width:100%;padding:13px;margin:8px 0;border:1.5px solid #e2e8f0;border-radius:10px;font-weight:600;background:#f8fafc;text-align:center;font-size:15px}
@@ -62,6 +63,7 @@ input:focus{outline:none;border-color:#ff6d00;background:white}
 <p class="footer">© 2026 AFOCING CONNECTIVITY ANGOLA • Todos os direitos<br>reservados</p>
 </div>
 <script>
+// ==== FIREBASE AFOCING ====
 const firebaseConfig = {
   apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4",
   authDomain: "afocing2.firebaseapp.com",
@@ -72,6 +74,7 @@ const firebaseConfig = {
   measurementId: "G-4S8V176MJ1"
 };
 firebase.initializeApp(firebaseConfig);
+// ======================================================
 function verSenha(){ let campo = document.getElementById('senha'); campo.type = campo.type === 'password' ? 'text' : 'password'; }
 async function entrar(){
   let email = document.getElementById('email').value.trim().toLowerCase();
@@ -111,7 +114,7 @@ function irPainel(){
   else { window.location.href = 'admin.html'; }
 }
 function sair(){
-  localStorage.removeItem('afocing_logado'); localStorage.removeItem('afocing_tipo'); localStorage.removeItem('afocing_token');
+  localStorage.removeItem('afocing_logado'); localStorage.removeItem('afocing_tipo'); localStorage.removeItem('afocing_func_logado'); localStorage.removeItem('afocing_token');
   document.getElementById('telaLogado').classList.add('hidden');
   document.getElementById('telaLogin').classList.remove('hidden');
   document.getElementById('erro').style.display='none';
@@ -122,6 +125,9 @@ if(localStorage.getItem('afocing_logado')==='sim'){
   let isDono = (em === 'silvabento145@gmail.com');
   mostrarLogado(em, isDono ? '👑 Conta do DONO - Acesso total' : '👷 Conta de FUNCIONÁRIO', isDono ? 'Bem-vindo Dono 👑' : 'Bem-vindo 👋');
 }
+// Sistema de instalação
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt = e; });
 </script>
 </body>
 </html>
