@@ -1,0 +1,11 @@
+{
+  "name": "AFOCING Sistema",
+  "short_name": "AFOCING",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#ff6d00",
+  "theme_color": "#ff6d00",
+  "icons": [
+    { "src": "logo-afoncing.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
