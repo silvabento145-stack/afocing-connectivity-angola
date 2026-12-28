@@ -113,23 +113,29 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+const auth = firebase.auth();
 document.getElementById('emailTop').innerText = localStorage.getItem('afocing_user') || 'silvabento145@gmail.com';
-function sair(){ localStorage.removeItem('afocing_logado'); window.location.href='login-admin.html'; }
+function sair(){ localStorage.removeItem('afocing_logado'); auth.signOut().finally(()=>{ window.location.href='login-admin.html'; }); }
 let editandoId = null;
 let planos = [];
 async function carregar(){
-  let snap = await db.collection('planos').orderBy('criado','asc').get().catch(async()=> await db.collection('planos').get());
-  planos = [];
-  snap.forEach(doc=>{ let p=doc.data(); p._id=doc.id; planos.push(p); });
-  if(planos.length===0){
-    let padrao = [
-      {nome:'BÁSICO', preco:15000, total:10, download:10, upload:10, instalacao:85000, beneficios:'Internet ilimitada\nSuporte WhatsApp\nInstalação Grátis', criado:Date.now()},
-      {nome:'FAMILIAR', preco:25000, total:25, download:25, upload:10, instalacao:85000, beneficios:'Internet ilimitada\nSuporte Prioritário\nRouter Grátis\nInstalação Grátis', criado:Date.now()+1},
-      {nome:'EMPRESARIAL', preco:50000, total:50, download:50, upload:25, instalacao:85000, beneficios:'Internet ilimitada\nIP Fixo\nSuporte 24h\nRouter Grátis', criado:Date.now()+2}
-    ];
-    for(let p of padrao){ let r=await db.collection('planos').add(p); p._id=r.id; planos.push(p); }
+  try{
+    let snap = await db.collection('planos').get();
+    planos = [];
+    snap.forEach(doc=>{ let p=doc.data(); p._id=doc.id; planos.push(p); });
+    planos.sort((a,b)=>(a.criado||0)-(b.criado||0));
+    if(planos.length===0){
+      let padrao = [
+        {nome:'BÁSICO', preco:15000, total:10, download:10, upload:10, instalacao:85000, beneficios:'Internet ilimitada\nSuporte WhatsApp\nInstalação Grátis', criado:Date.now()},
+        {nome:'FAMILIAR', preco:25000, total:25, download:25, upload:10, instalacao:85000, beneficios:'Internet ilimitada\nSuporte Prioritário\nRouter Grátis\nInstalação Grátis', criado:Date.now()+1},
+        {nome:'EMPRESARIAL', preco:50000, total:50, download:50, upload:25, instalacao:85000, beneficios:'Internet ilimitada\nIP Fixo\nSuporte 24h\nRouter Grátis', criado:Date.now()+2}
+      ];
+      for(let p of padrao){ let r=await db.collection('planos').add(p); p._id=r.id; planos.push(p); }
+    }
+    mostrar();
+  }catch(e){
+    document.getElementById('listaPlanos').innerHTML = '<p style="color:#dc2626"><b>Erro ao carregar:</b> '+e.message+'</p>';
   }
-  mostrar();
 }
 function mostrar(){
   document.getElementById('totalPlanos').innerText = planos.length;
@@ -169,11 +175,12 @@ async function salvarPlano(){
   if(!nome || !preco || !total){ msg.className='msg erro'; msg.innerText='⚠️ Preenche Nome, Preço e TOTAL de Mbps!'; return; }
   try{
     let t = Number(total);
-    let dados = {nome:nome.toUpperCase(), preco:Number(preco), total:t, download:Number(download||t), upload:Number(upload||t), instalacao:Number(instalacao||0), beneficios:beneficios, criado:Date.now()};
+    let dados = {nome:nome.toUpperCase(), preco:Number(preco), total:t, download:Number(download||t), upload:Number(upload||t), instalacao:Number(instalacao||0), beneficios:beneficios};
     if(editandoId){
       await db.collection('planos').doc(editandoId).update(dados);
       msg.className='msg sucesso'; msg.innerText='✅ Plano atualizado!';
     } else {
+      dados.criado = Date.now();
       await db.collection('planos').add(dados);
       msg.className='msg sucesso'; msg.innerText='✅ Plano criado!';
     }
@@ -194,12 +201,12 @@ function editar(id){
   document.getElementById('beneficios').value = p.beneficios||'';
   document.getElementById('btnSalvar').innerText = '💾 GUARDAR ALTERAÇÕES';
   document.getElementById('btnCancelar').style.display='block';
-  window.scrollTo({top:0, behavior:'smooth'});
+  document.querySelector('.main').scrollTo({top:0, behavior:'smooth'});
 }
 async function apagar(id){
   if(!confirm('Apagar este plano?')) return;
-  await db.collection('planos').doc(id).delete();
-  carregar();
+  try{ await db.collection('planos').doc(id).delete(); carregar(); }
+  catch(e){ alert('Erro: '+e.message); }
 }
 function limparForm(){
   editandoId=null;
@@ -208,7 +215,10 @@ function limparForm(){
   document.getElementById('btnSalvar').innerText='✅ CRIAR PLANO';
   document.getElementById('btnCancelar').style.display='none';
 }
-carregar();
+auth.onAuthStateChanged(function(user){
+  if(user){ carregar(); }
+  else { window.location.href='login-admin.html'; }
+});
 </script>
 </body>
 </html>
