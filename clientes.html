@@ -35,7 +35,7 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin-bo
 .btn-vermelho{background:#dc2626}
 .btn-verde{background:#16a34a}
 .btn-wpp{background:#25D366}
-.btn-laranja{background:#ff6d00;width:100%;padding:14px;border-radius:10px;margin-top:10px}
+.btn-laranja{background:#ff6d00;width:100%;padding:14px;border-radius:10px;margin-top:10px;border:0;color:white;font-weight:800;cursor:pointer}
 .badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
 .badge2{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;color:white}
 .bg-verde{background:#16a34a}.bg-laranja{background:#f97316}.bg-vermelho{background:#dc2626}.bg-cinza{background:#64748b}
@@ -46,7 +46,6 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin-bo
 </style>
 </head>
 <body>
-<script>if(localStorage.getItem('afocing_logado')!=='sim'){window.location.href='login-admin.html';}</script>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
@@ -59,11 +58,11 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin-bo
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
 <a href="funcionarios.html">👤 <span>Funcionários</span></a>
 <a href="config.html">⚙️ <span>Configurações</span></a>
-<a href="#" onclick="sair()">🚪 <span>Sair</span></a>
+<a href="#" onclick="sair(event)">🚪 <span>Sair</span></a>
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>👥 Clientes - AFOCING</h1><p>Logado: <span id="emailTop"></span> | Hoje: <b id="hoje"></b></p></div><div class="badge">DONO</div></div>
+<div class="top"><div><h1>👥 Clientes - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span> | Hoje: <b id="hoje"></b></p></div><div class="badge">DONO</div></div>
 <div class="card">
 <h3>Todos os Clientes (<span id="total">0</span>)</h3>
 <input id="pesquisa" placeholder="🔍 Pesquisar cliente, BI, morador..." oninput="mostrar()">
@@ -74,7 +73,7 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin-bo
 <button onclick="setFiltro('avencer',this)">⚠️ A VENCER</button>
 <button onclick="setFiltro('vencido',this)">❌ VENCIDOS</button>
 </div>
-<div id="lista"><p>A carregar...</p></div>
+<div id="lista"><p>A verificar login...</p></div>
 <button class="btn-laranja" onclick="window.location.href='novo-cliente.html'">➕ NOVO CLIENTE</button>
 <button class="btn-laranja" style="background:#16a34a" onclick="window.location.href='criar-contrato.html'">📝 FAZER CONTRATO</button>
 </div>
@@ -91,15 +90,31 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-document.getElementById('emailTop').innerText = localStorage.getItem('afocing_user') || 'silvabento145@gmail.com';
 document.getElementById('hoje').innerText = new Date().toLocaleDateString('pt-PT');
-function sair(){ localStorage.removeItem('afocing_logado'); window.location.href='login-admin.html'; }
+
+function escapar(t){
+  return String(t ?? '').replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+async function sair(event){
+  if(event) event.preventDefault();
+  try{ await firebase.auth().signOut(); }catch(e){}
+  localStorage.removeItem('afocing_logado');
+  localStorage.removeItem('afocing_user');
+  localStorage.removeItem('afocing_token');
+  window.location.href = 'login-admin.html';
+}
+
 let todos = [];
 let contratosPorNome = {};
 let filtroAtual = 'todos';
+
 function parseData(d){ if(!d) return null; if(d.seconds) return new Date(d.seconds*1000); return new Date(d+'T12:00:00'); }
 function calcVencimento(data){ let d=parseData(data); if(!d) return null; let v=new Date(d); v.setDate(v.getDate()+30); return v; }
 function diasRestantes(venc){ if(!venc) return 999; let h=new Date(); h.setHours(0,0,0,0); return Math.ceil((venc-h)/(1000*60*60*24)); }
+
 function getStatusPorContrato(c){
   if(!c) return {tipo:'semcontrato', texto:'🆕 SEM CONTRATO', cor:'bg-cinza', classe:'semcontrato', dias:99999, venc:null};
   let venc = calcVencimento(c.data);
@@ -108,26 +123,33 @@ function getStatusPorContrato(c){
   if(dias<=5) return {tipo:'avencer', texto:'⚠️ VENCE EM '+dias+' DIAS', cor:'bg-laranja', classe:'avencer', dias:dias, venc:venc};
   return {tipo:'ativo', texto:'✅ ATIVO - faltam '+dias+' dias', cor:'bg-verde', classe:'ativo', dias:dias, venc:venc};
 }
+
 async function carregar(){
   let lista = document.getElementById('lista');
   lista.innerHTML = 'A carregar...';
-  todos = []; contratosPorNome = {};
-  let snap = await db.collection('clientes').orderBy('criado','desc').get().catch(async()=> await db.collection('clientes').get());
-  snap.forEach(d=>{ let c=d.data(); c._id=d.id; c._origem='clientes'; todos.push(c); });
-  let snap2 = await db.collection('contratos').orderBy('criado','desc').get().catch(async()=> await db.collection('contratos').get());
-  snap2.forEach(d=>{
-    let ct=d.data(); ct._id=d.id;
-    let nome=(ct.cliente||ct.nome||'').trim().toLowerCase();
-    if(nome && !contratosPorNome[nome]) contratosPorNome[nome]=ct;
-  });
-  mostrar();
+  try{
+    todos = []; contratosPorNome = {};
+    let snap = await db.collection('clientes').orderBy('criado','desc').get().catch(async()=> await db.collection('clientes').get());
+    snap.forEach(d=>{ let c=d.data(); c._id=d.id; c._origem='clientes'; todos.push(c); });
+    let snap2 = await db.collection('contratos').orderBy('criado','desc').get().catch(async()=> await db.collection('contratos').get());
+    snap2.forEach(d=>{
+      let ct=d.data(); ct._id=d.id;
+      let nome=(ct.cliente||ct.nome||'').trim().toLowerCase();
+      if(nome && !contratosPorNome[nome]) contratosPorNome[nome]=ct;
+    });
+    mostrar();
+  }catch(e){
+    lista.innerHTML = '<p style="color:red">Erro: '+escapar(e.message)+'</p>';
+  }
 }
+
 function setFiltro(f,btn){
   filtroAtual=f;
   document.querySelectorAll('.filtros button').forEach(b=>b.classList.remove('ativo'));
   btn.classList.add('ativo');
   mostrar();
 }
+
 function mostrar(){
   let lista = document.getElementById('lista');
   let q = document.getElementById('pesquisa').value.toLowerCase();
@@ -153,20 +175,29 @@ function mostrar(){
     let temContrato = !!ct;
     let botoes = '';
     if(!temContrato){
-      botoes = `<button class="btn" style="background:#ff6d00" onclick="fazerContrato(${idx})">📝 FAZER CONTRATO</button>`;
+      botoes = '<button class="btn" style="background:#ff6d00" onclick="fazerContrato('+idx+')">📝 FAZER CONTRATO</button>';
     } else {
-      let msgWpp = encodeURIComponent(`Olá ${c.nome}, aqui é AFOCING. O teu plano vence dia ${vencTxt}. Queres renovar agora para continuar sem interrupção?`);
-      botoes = `<button class="btn btn-verde" onclick="renovarCliente(${idx})">🔄 RENOVAR</button>${tel?`<button class="btn btn-wpp" onclick="window.open('https://wa.me/244${tel.replace(/^0+/,'')}?text=${msgWpp}','_blank')">💬</button>`:''}<button class="btn btn-azul" onclick="verContrato('${ct._id}')">👁️ CONTRATO</button>`;
+      let msgWpp = encodeURIComponent('Olá '+c.nome+', aqui é AFOCING. O teu plano vence dia '+vencTxt+'. Queres renovar agora para continuar sem interrupção?');
+      botoes = '<button class="btn btn-verde" onclick="renovarCliente('+idx+')">🔄 RENOVAR</button>'
+        + (tel ? '<button class="btn btn-wpp" onclick="window.open(\'https://wa.me/244'+tel.replace(/^0+/,'')+'?text='+msgWpp+'\',\'_blank\')">💬</button>' : '')
+        + '<button class="btn btn-azul" onclick="verContrato(\''+ct._id+'\')">👁️ CONTRATO</button>';
     }
-    return `<div class="cliente ${s.classe}"><div><b>${c.nome||''}</b><small>BI: ${c.bi||'-'} | Morador: ${c.endereco||c.morador||'-'} | Município: ${c.municipio||'CABINDA'} | Tel: ${c.telefone||c.tel||'-'} | Plano: ${c.plano||c.servico||'-'}</small><small>${temContrato ? '📅 Contrato: Ficha '+(ct.ficha||'-')+' | Vence: '+vencTxt : '📅 Ainda sem contrato - faz o contrato para ativar'} <span class="badge2 ${s.cor}">${s.texto}</span></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${botoes}<button class="btn btn-vermelho" onclick="apagar('${c._id||''}',${idx})">🗑️</button></div></div>`;
+    return '<div class="cliente '+s.classe+'"><div><b>'+escapar(c.nome||'')+'</b>'
+      + '<small>BI: '+escapar(c.bi||'-')+' | Morador: '+escapar(c.endereco||c.morador||'-')+' | Município: '+escapar(c.municipio||'CABINDA')+' | Tel: '+escapar(c.telefone||c.tel||'-')+' | Plano: '+escapar(c.plano||c.servico||'-')+'</small>'
+      + '<small>'+(temContrato ? '📅 Contrato: Ficha '+escapar(ct.ficha||'-')+' | Vence: '+vencTxt : '📅 Ainda sem contrato - faz o contrato para ativar')
+      + ' <span class="badge2 '+s.cor+'">'+s.texto+'</span></small></div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap">'+botoes
+      + '<button class="btn btn-vermelho" onclick="apagar(\''+(c._id||'')+'\','+idx+')">🗑️</button></div></div>';
   }).join('');
 }
+
 function fazerContrato(idx){
   let c = todos[idx];
   localStorage.setItem('afocing_cliente_contrato', JSON.stringify(c));
   window.location.href='criar-contrato.html';
 }
 function verContrato(id){ window.location.href='ver-contrato.html?id='+id; }
+
 async function renovarCliente(idx){
   let c = todos[idx];
   let ct = contratosPorNome[(c.nome||'').toLowerCase()];
@@ -182,6 +213,7 @@ async function renovarCliente(idx){
     carregar();
   }catch(e){ alert('Erro: '+e.message); }
 }
+
 async function apagar(id, idx){
   let c = todos[idx] || {};
   let nome = (c.nome || '').toUpperCase().trim();
@@ -202,33 +234,41 @@ async function apagar(id, idx){
       }
     });
     await Promise.all(apagarContratos);
-    try{
-      let s2 = await db.collection('vencimentos').get();
-      let a2 = [];
-      s2.forEach(function(d){
-        let v = d.data();
-        let nomeV = ((v.cliente || v.nome || '') + '').toUpperCase().trim();
-        if(nome && nomeV === nome){ a2.push(d.ref.delete()); }
-      });
-      await Promise.all(a2);
-    }catch(e){}
-    try{
-      let s3 = await db.collection('gestao').get();
-      let a3 = [];
-      s3.forEach(function(d){
-        let v = d.data();
-        let nomeV = ((v.cliente || v.nome || '') + '').toUpperCase().trim();
-        if(nome && nomeV === nome){ a3.push(d.ref.delete()); }
-      });
-      await Promise.all(a3);
-    }catch(e){}
+    for(let colecao of ['vencimentos','gestao']){
+      try{
+        let s = await db.collection(colecao).get();
+        let a = [];
+        s.forEach(function(d){
+          let v = d.data();
+          let nomeV = ((v.cliente || v.nome || '') + '').toUpperCase().trim();
+          if(nome && nomeV === nome) a.push(d.ref.delete());
+        });
+        await Promise.all(a);
+      }catch(e){}
+    }
     alert('✅ ' + nome + ' apagado em todo o sistema!');
     carregar();
   }catch(e){
     alert('Erro ao apagar: ' + e.message);
   }
 }
-carregar();
+
+// A CORREÇÃO: só carrega depois do Firebase confirmar o login
+let jaCarregou = false;
+firebase.auth().onAuthStateChanged(function(user){
+  if(user){
+    document.getElementById('emailTop').innerText = user.email;
+    localStorage.setItem('afocing_logado', 'sim');
+    localStorage.setItem('afocing_user', user.email);
+    if(!jaCarregou){
+      jaCarregou = true;
+      carregar();
+    }
+  } else {
+    localStorage.removeItem('afocing_logado');
+    window.location.href = 'login-admin.html';
+  }
+});
 </script>
 </body>
 </html>
