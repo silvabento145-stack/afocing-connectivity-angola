@@ -42,7 +42,16 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 .alerta p{font-size:13px;margin-top:6px}
 .alerta-ok{display:none;background:#dcfce7;border:1px solid #bbf7d0;border-radius:14px;padding:16px;margin-top:14px}
 .alerta-ok h3{color:#166534;font-size:15px}
-@media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}.boxes{grid-template-columns:1fr 1fr}.contrato{flex-direction:column;align-items:flex-start}}
+.botoes-dono{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-top:14px}
+.btn-quad{border:0;border-radius:18px;color:white;cursor:pointer;padding:18px 10px;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13px;line-height:1.3;text-align:center;box-shadow:0 8px 18px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s}
+.btn-quad:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(0,0,0,.32)}
+.btn-quad:active{transform:translateY(1px);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.btn-quad .icone{font-size:34px;line-height:1}
+.btn-quad.laranja{background:linear-gradient(145deg,#ff8a00,#ff6d00)}
+.btn-quad.verde{background:linear-gradient(145deg,#22c55e,#16a34a)}
+.btn-quad.whatsapp{background:linear-gradient(145deg,#2ee06f,#1eb856)}
+.btn-quad.azul{background:linear-gradient(145deg,#283593,#1a237e)}
+@media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}.boxes{grid-template-columns:1fr 1fr}.contrato{flex-direction:column;align-items:flex-start}.botoes-dono{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -85,7 +94,7 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 <div class="box"><b id="totalReceber">...</b><p>💰 A RECEBER ESTE MÊS</p></div>
 </div>
 
-<div class="card"><h3>Painel do Dono</h3><p style="font-size:13px">Logado: <b id="emailDono"></b></p><button class="btn btn-laranja" onclick="window.location.href='gestao.html'">📅 IR PARA GESTÃO / VENCIMENTOS</button><button class="btn btn-verde" onclick="window.location.href='criar-contrato.html'">📝 CRIAR NOVO CONTRATO</button><button class="btn" style="background:#25D366" onclick="window.location.href='mensagens.html'">📢 MENSAGENS WHATSAPP</button><button class="btn" onclick="window.location.href='config.html'">IR PARA CONFIGURAÇÕES</button></div>
+<div class="card"><h3>Painel do Dono</h3><p style="font-size:13px">Logado: <b id="emailDono"></b></p><div class="botoes-dono"><button class="btn-quad laranja" onclick="window.location.href='gestao.html'"><span class="icone">📅</span>IR PARA GESTÃO / VENCIMENTOS</button><button class="btn-quad verde" onclick="window.location.href='criar-contrato.html'"><span class="icone">📝</span>CRIAR NOVO CONTRATO</button><button class="btn-quad whatsapp" onclick="window.location.href='mensagens.html'"><span class="icone">📢</span>MENSAGENS WHATSAPP</button><button class="btn-quad azul" onclick="window.location.href='config.html'"><span class="icone">⚙️</span>IR PARA CONFIGURAÇÕES</button></div></div>
 <div class="card"><h3>Contratos Recentes - Com Vencimento</h3><div id="listaContratosDash"><p style="font-size:13px">A verificar login...</p></div></div>
 </div>
 <script>
@@ -123,20 +132,15 @@ async function carregar(){
   try{
     let conAll = await db.collection('contratos').get();
     let fun = await db.collection('funcionarios').get();
-
-    // Só contratos atuais. RENOVADO é histórico e não conta em nada.
     let atuais = [];
     conAll.forEach(function(doc){
       let c = doc.data(); c._id = doc.id;
       if((c.estado||'').toUpperCase() === 'RENOVADO') return;
       atuais.push(c);
     });
-
-    // CLIENTES = instalações. Quem tem 2 instalações conta 2 vezes.
     document.getElementById('totalClientes').innerText = atuais.length;
     document.getElementById('totalContratos').innerText = atuais.length;
     document.getElementById('totalFunc').innerText = fun.size;
-
     let av=0, ve=0, receber=0;
     let listaAlerta = [];
     atuais.forEach(function(c){
@@ -145,11 +149,9 @@ async function carregar(){
       if(dias<0){ ve++; }
       receber += Number(c.valor||0);
     });
-
     document.getElementById('totalAvencer').innerText = av;
     document.getElementById('totalVencidos').innerText = ve;
     document.getElementById('totalReceber').innerText = receber.toLocaleString('pt-AO')+' Kz';
-
     if(av>0 || ve>0){
       document.getElementById('alertaVenc').style.display='block';
       document.getElementById('alertaOk').style.display='none';
@@ -158,7 +160,6 @@ async function carregar(){
       document.getElementById('alertaVenc').style.display='none';
       document.getElementById('alertaOk').style.display='block';
     }
-
     let recentes = [...atuais].sort(function(a,b){ return diasRestantes(calcVencimento(a.data)) - diasRestantes(calcVencimento(b.data)); }).slice(0,5);
     let html = '';
     if(recentes.length>0){
