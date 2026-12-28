@@ -133,7 +133,7 @@ function getStatus(c){let venc=calcVencimento(c.data);let dias=diasRestantes(ven
 async function carregar(){
  try{
   let snap=await db.collection('contratos').get(); todos=[];
-  snap.forEach(doc=>{let c=doc.data();c._id=doc.id;todos.push(c);});
+  snap.forEach(doc=>{let c=doc.data();c._id=doc.id;if((c.estado||'').toUpperCase()==='RENOVADO')return;todos.push(c);});
   todos.sort((a,b)=>(b.criado||0)-(a.criado||0));
   let snapP=await db.collection('planos').get(); planos=[];
   snapP.forEach(doc=>{let p=doc.data();p._id=doc.id;planos.push(p);});
