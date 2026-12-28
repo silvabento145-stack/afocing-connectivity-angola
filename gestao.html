@@ -103,7 +103,8 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-function sair(){ localStorage.removeItem('afocing_logado'); window.location.href='login-admin.html'; }
+const auth = firebase.auth();
+function sair(){ localStorage.removeItem('afocing_logado'); auth.signOut().finally(()=>{ window.location.href='login-admin.html'; }); }
 let todos = [];
 let filtroAtual = 'todos';
 let hoje = new Date(); hoje.setHours(0,0,0,0);
@@ -133,10 +134,15 @@ function getStatus(c){
   return {tipo:'ativo', texto:'✅ ATIVO - faltam '+dias+' dias', cor:'bg-verde', classe:'ativo', dias:dias, venc:venc};
 }
 async function carregar(){
-  todos = [];
-  let snap = await db.collection('contratos').orderBy('criado','desc').get();
-  snap.forEach(doc=>{ let c=doc.data(); c._id=doc.id; todos.push(c); });
-  mostrar();
+  try{
+    todos = [];
+    let snap = await db.collection('contratos').get();
+    snap.forEach(doc=>{ let c=doc.data(); c._id=doc.id; todos.push(c); });
+    todos.sort((a,b)=>(b.criado||0)-(a.criado||0));
+    mostrar();
+  }catch(e){
+    document.getElementById('lista').innerHTML = '<p style="color:#dc2626"><b>Erro ao carregar:</b> '+e.message+'</p>';
+  }
 }
 function setFiltro(f, btn){
   filtroAtual = f;
@@ -147,7 +153,6 @@ function setFiltro(f, btn){
 function mostrar(){
   let q = document.getElementById('pesquisa').value.toLowerCase();
   let lista = document.getElementById('lista');
-  // contadores
   let tA=0, tV=0, tVe=0;
   todos.forEach(c=>{ let s=getStatus(c); if(s.tipo==='ativo') tA++; if(s.tipo==='avencer') tV++; if(s.tipo==='vencido') tVe++; });
   document.getElementById('tTotal').innerText = todos.length;
@@ -162,7 +167,6 @@ function mostrar(){
     if(filtroAtual==='pendente') return (c.estado||'').toUpperCase()==='PENDENTE';
     return getStatus(c).tipo===filtroAtual;
   });
-  // ordena: vencidos primeiro, depois a vencer
   filtrados.sort((a,b)=> getStatus(a).dias - getStatus(b).dias);
 
   if(filtrados.length===0){ lista.innerHTML='<p>Nenhum contrato neste filtro.</p>'; return; }
@@ -198,9 +202,7 @@ async function renovar(idx){
   if(!confirm('Renovar '+ (c.cliente||c.nome) + ' por mais 30 dias?\nNovo vencimento será calculado a partir de hoje.')) return;
   let hojeStr = new Date().toISOString().split('T')[0];
   try{
-    // 1. Marca o antigo como renovado
     await db.collection('contratos').doc(c._id).update({estado:'RENOVADO', renovadoEm:Date.now()});
-    // 2. Cria novo contrato com nova data
     let novo = {...c}; delete novo._id;
     novo.data = hojeStr;
     novo.estado = 'PAGO';
@@ -216,7 +218,10 @@ function verContrato(idx){
   localStorage.setItem('afocing_cliente_contrato', JSON.stringify(c));
   window.location.href='criar-contrato.html';
 }
-carregar();
+auth.onAuthStateChanged(function(user){
+  if(user){ carregar(); }
+  else { window.location.href='login-admin.html'; }
+});
 </script>
 </body>
 </html>
