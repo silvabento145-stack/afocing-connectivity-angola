@@ -3,67 +3,71 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AFOCING - Dashboard</title>
+<title>AFOCING - Relatório Mensal</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',Arial,sans-serif}
-body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
-.sidebar{width:230px;background:#1a237e;color:white;padding:18px 0;flex-shrink:0;height:100vh;position:sticky;top:0}
+body{background:#eef2ff;display:flex;min-height:100vh}
+.sidebar{width:230px;background:#1a237e;color:white;padding:18px 0;flex-shrink:0;position:sticky;top:0;height:100vh}
 .sidebar .logo{text-align:center;padding:0 15px 15px}
 .sidebar .logo img{width:80px;height:80px;border-radius:50%;background:#e8ddc8;object-fit:cover}
 .sidebar .logo h2{font-size:18px;margin-top:5px}
 .sidebar .logo p{font-size:10px;color:#ffb300;font-weight:700}
 .menu a{display:block;color:white;text-decoration:none;padding:12px 20px;font-size:14px;font-weight:600}
 .menu a.ativo,.menu a:hover{background:#ff6d00}
-.main{flex:1;padding:18px;overflow-y:auto;height:100vh}
-.top{background:white;border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:center}
+.main{flex:1;padding:18px;overflow-y:auto}
+.top{background:white;border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 .top h1{color:#1a237e;font-size:19px}
 .top p{font-size:12px;color:#555}
-.card{background:white;border-radius:14px;padding:22px;margin-top:14px}
-.card h3{color:#1a237e;font-size:15px;margin-bottom:10px}
-.btn{width:100%;background:#1a237e;color:white;border:0;padding:13px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:8px}
-.btn-laranja{background:#ff6d00}
-.btn-verde{background:#16a34a}
-.btn-peq{width:auto;padding:8px 12px;font-size:12px;margin-top:6px}
 .badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
-.boxes{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-top:14px}
-.box{background:white;border-radius:14px;padding:18px;text-align:center}
-.box b{font-size:28px;color:#1a237e}
-.box p{font-size:12px;font-weight:700;color:#555}
-.box.laranja b{color:#f97316}.box.vermelho b{color:#dc2626}.box.verde b{color:#16a34a}
-.contrato{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-top:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.contrato.vencido{border-left:5px solid #dc2626;background:#fef2f2}
-.contrato.avencer{border-left:5px solid #f97316;background:#fff7ed}
-.alerta{display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:16px;margin-top:14px}
-.alerta h3{color:#dc2626;font-size:15px}
-.alerta p{font-size:13px;margin-top:6px}
-.alerta-ok{display:none;background:#dcfce7;border:1px solid #bbf7d0;border-radius:14px;padding:16px;margin-top:14px}
-.alerta-ok h3{color:#166534;font-size:15px}
-.botoes-dono{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-top:14px}
-.btn-quad{border:0;border-radius:18px;color:white;cursor:pointer;padding:18px 10px;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13px;line-height:1.3;text-align:center;box-shadow:0 8px 18px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s}
-.btn-quad:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(0,0,0,.32)}
-.btn-quad:active{transform:translateY(1px);box-shadow:0 4px 10px rgba(0,0,0,.25)}
-.btn-quad .icone{font-size:34px;line-height:1}
-.btn-quad.laranja{background:linear-gradient(145deg,#ff8a00,#ff6d00)}
-.btn-quad.verde{background:linear-gradient(145deg,#22c55e,#16a34a)}
-.btn-quad.whatsapp{background:linear-gradient(145deg,#2ee06f,#1eb856)}
-.btn-quad.azul{background:linear-gradient(145deg,#283593,#1a237e)}
-@media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}.boxes{grid-template-columns:1fr 1fr}.contrato{flex-direction:column;align-items:flex-start}.botoes-dono{grid-template-columns:1fr 1fr}}
+.card{background:white;border-radius:14px;padding:20px;margin-top:14px}
+label{font-size:13px;font-weight:700;color:#1a237e;display:block;margin-bottom:4px}
+input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:14px}
+.btn{width:100%;background:#1a237e;color:white;border:0;padding:13px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:12px}
+.btn-verde{background:#16a34a}
+#folha{background:white;border-radius:12px;padding:22px;margin-top:14px;color:#111}
+#folha .topo{text-align:center}
+#folha .topo img{width:58px;height:58px;object-fit:contain}
+#folha .topo h2{font-size:20px;font-weight:800}
+#folha .topo .sub{font-size:10px;font-weight:700}
+#folha .topo .empresa{font-size:10.5px;font-weight:700;line-height:1.45;margin-top:5px;text-transform:uppercase}
+#folha .linha-preta{border-bottom:2px solid #111;margin-top:5px}
+#folha .titulo{text-align:center;font-size:14px;font-weight:800;color:#1a237e;margin:12px 0 2px}
+#folha .mes{text-align:center;font-size:12px;font-weight:700;margin-bottom:10px;text-transform:uppercase}
+.resumo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0}
+.resumo .cx{border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center}
+.resumo .cx b{font-size:18px;color:#1a237e;display:block}
+.resumo .cx p{font-size:10px;font-weight:700;color:#555}
+.resumo .cx.verde b{color:#16a34a}
+.resumo .cx.vermelho b{color:#dc2626}
+.resumo .cx.laranja b{color:#f97316}
+.sec{background:#1a237e;color:white;text-align:center;font-size:11px;font-weight:800;padding:5px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left}
+th{background:#e8eaf6;color:#1a237e}
+td.num,th.num{text-align:right}
+tr.total td{font-weight:800;background:#e8eaf6}
+.assinatura{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:50px;font-size:11px}
+.assinatura .lin{border-bottom:1px solid #111;height:18px;margin-bottom:4px}
+a[href*="netlify"],iframe[src*="netlify"],[class*="netlify"],[id*="netlify"]{display:none!important}
+@page{size:A4;margin:0}
+@media print{body{background:white;display:block}.sidebar,.top,.card,.btn{display:none!important}.main{padding:0}#folha{margin:0;border-radius:0;padding:14mm}a[href*="netlify"],iframe[src*="netlify"],[class*="netlify"],[id*="netlify"]{display:none!important}}
+@media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}.resumo{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
-<a href="dashboard.html" class="ativo">📊 <span>Dashboard</span></a>
+<a href="dashboard.html">📊 <span>Dashboard</span></a>
 <a href="clientes.html">👥 <span>Clientes</span></a>
 <a href="contratos.html">📄 <span>Contratos</span></a>
 <a href="gestao.html">📅 <span>Gestão / Vencimentos</span></a>
 <a href="mensagens.html">📢 <span>Mensagens</span></a>
-<a href="relatorio.html">🧾 <span>Relatório Mensal</span></a>
+<a href="relatorio.html" class="ativo">🧾 <span>Relatório Mensal</span></a>
 <a href="planos.html">📦 <span>Planos</span></a>
 <a href="novo-cliente.html">➕ <span>Novo Cliente</span></a>
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
@@ -73,119 +77,108 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>📋 Controlo de Contratos - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span> | Hoje: <b id="hoje"></b></p></div><div class="badge">DONO</div></div>
-<div class="alerta" id="alertaVenc">
-<h3>⚠️ ATENÇÃO - Tens clientes a vencer!</h3>
-<p id="textoAlerta"></p>
-<button class="btn btn-laranja" onclick="window.location.href='gestao.html'">📅 VER GESTÃO / RENOVAR AGORA</button>
+<div class="top"><div><h1>🧾 Relatório Mensal - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
+<div class="card">
+<label>Escolhe o mês do relatório</label>
+<input type="month" id="mes" onchange="gerar()">
+<button class="btn btn-verde" onclick="window.print()">🖨️ IMPRIMIR RELATÓRIO / GUARDAR PDF</button>
 </div>
-<div class="alerta-ok" id="alertaOk">
-<h3>✅ Tudo em dia! Nenhum cliente a vencer nos próximos 5 dias.</h3>
-</div>
-<div class="boxes">
-<div class="box"><b id="totalClientes">...</b><p>CLIENTES / INSTALAÇÕES</p></div>
-<div class="box"><b id="totalContratos">...</b><p>CONTRATOS</p></div>
-<div class="box laranja"><b id="totalAvencer">...</b><p>⚠️ A VENCER (5 DIAS)</p></div>
-<div class="box vermelho"><b id="totalVencidos">...</b><p>❌ VENCIDOS</p></div>
-</div>
-<div class="boxes" style="grid-template-columns:1fr 1fr">
-<div class="box verde"><b id="totalFunc">...</b><p>FUNCIONÁRIOS</p></div>
-<div class="box"><b id="totalReceber">...</b><p>💰 A RECEBER ESTE MÊS</p></div>
-</div>
-<div class="card"><h3>Painel do Dono</h3><p style="font-size:13px">Logado: <b id="emailDono"></b></p><div class="botoes-dono"><button class="btn-quad laranja" onclick="window.location.href='gestao.html'"><span class="icone">📅</span>IR PARA GESTÃO / VENCIMENTOS</button><button class="btn-quad verde" onclick="window.location.href='criar-contrato.html'"><span class="icone">📝</span>CRIAR NOVO CONTRATO</button><button class="btn-quad whatsapp" onclick="window.location.href='mensagens.html'"><span class="icone">📢</span>MENSAGENS WHATSAPP</button><button class="btn-quad azul" onclick="window.location.href='config.html'"><span class="icone">⚙️</span>IR PARA CONFIGURAÇÕES</button></div></div>
-<div class="card"><h3>Contratos Recentes - Com Vencimento</h3><div id="listaContratosDash"><p style="font-size:13px">A verificar login...</p></div></div>
+<div id="folha"><p style="font-size:13px">A carregar...</p></div>
 </div>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4",
-  authDomain: "afocing2.firebaseapp.com",
-  projectId: "afocing2",
-  storageBucket: "afocing2.firebasestorage.app",
-  messagingSenderId: "264229206415",
-  appId: "1:264229206415:web:b6265d273f9f98c6da33fa",
-  measurementId: "G-4S8V176MJ1"
-};
+const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-document.getElementById('hoje').innerText = new Date().toLocaleDateString('pt-PT');
-function escapar(t){
-  return String(t ?? '').replace(/[&<>"']/g, function(c){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-  });
-}
 async function sair(event){
   if(event) event.preventDefault();
   try{ await firebase.auth().signOut(); }catch(e){}
   localStorage.removeItem('afocing_logado');
-  localStorage.removeItem('afocing_user');
-  localStorage.removeItem('afocing_token');
-  window.location.href = 'login-admin.html';
+  window.location.href='login-admin.html';
 }
+function escapar(t){ return String(t ?? '').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function fmt(n){ return Number(n||0).toLocaleString('pt-AO'); }
 function parseData(d){ if(!d) return null; if(d.seconds) return new Date(d.seconds*1000); return new Date(d+'T12:00:00'); }
-function calcVencimento(data){ let d=parseData(data); if(!d) return null; let v=new Date(d); v.setDate(v.getDate()+30); return v; }
-function diasRestantes(venc){ if(!venc) return 999; let h=new Date(); h.setHours(0,0,0,0); return Math.ceil((venc-h)/(1000*60*60*24)); }
-async function carregar(){
-  try{
-    let conAll = await db.collection('contratos').get();
-    let fun = await db.collection('funcionarios').get();
-    let atuais = [];
-    conAll.forEach(function(doc){
-      let c = doc.data(); c._id = doc.id;
-      if((c.estado||'').toUpperCase() === 'RENOVADO') return;
-      atuais.push(c);
-    });
-    document.getElementById('totalClientes').innerText = atuais.length;
-    document.getElementById('totalContratos').innerText = atuais.length;
-    document.getElementById('totalFunc').innerText = fun.size;
-    let av=0, ve=0, receber=0;
-    let listaAlerta = [];
-    atuais.forEach(function(c){
-      let dias = diasRestantes(calcVencimento(c.data));
-      if(dias<=5 && dias>=0){ av++; listaAlerta.push((c.cliente||c.nome)+' (Ficha '+(c.ficha||'-')+')'); }
-      if(dias<0){ ve++; }
-      receber += Number(c.valor||0);
-    });
-    document.getElementById('totalAvencer').innerText = av;
-    document.getElementById('totalVencidos').innerText = ve;
-    document.getElementById('totalReceber').innerText = receber.toLocaleString('pt-AO')+' Kz';
-    if(av>0 || ve>0){
-      document.getElementById('alertaVenc').style.display='block';
-      document.getElementById('alertaOk').style.display='none';
-      document.getElementById('textoAlerta').innerHTML = 'Hoje tens <b>'+ve+' vencidos</b> e <b>'+av+' a vencer nos próximos 5 dias</b>.'+(listaAlerta.length?'<br>A vencer: <b>'+listaAlerta.slice(0,5).map(escapar).join(', ')+'</b>'+(listaAlerta.length>5?'...':''):'')+'<br>Renova já para não ficarem sem internet.';
-    } else {
-      document.getElementById('alertaVenc').style.display='none';
-      document.getElementById('alertaOk').style.display='block';
-    }
-    let recentes = [...atuais].sort(function(a,b){ return diasRestantes(calcVencimento(a.data)) - diasRestantes(calcVencimento(b.data)); }).slice(0,5);
-    let html = '';
-    if(recentes.length>0){
-      recentes.forEach(function(c){
-        let venc = calcVencimento(c.data);
-        let dias = diasRestantes(venc);
-        let vencTxt = venc ? venc.toLocaleDateString('pt-PT') : '-';
-        let cls = dias<0 ? 'vencido' : dias<=5 ? 'avencer' : '';
-        let txt = dias<0 ? '❌ VENCIDO há '+Math.abs(dias)+' dias' : dias<=5 ? '⚠️ VENCE EM '+dias+' DIAS' : '✅ Faltam '+dias+' dias';
-        html += '<div class="contrato '+cls+'"><div><b>Ficha '+escapar(c.ficha||'-')+' - '+escapar(c.cliente||c.nome||'-')+'</b><br><small>BI: '+escapar(c.bi||'-')+' | Morador: '+escapar(c.morador||'-')+' | '+escapar(c.servico||c.plano||'-')+' | '+Number(c.valor||0).toLocaleString('pt-AO')+' Kz | '+escapar(c.estado||'-')+'</small><br><small>📅 Vence: <b>'+vencTxt+'</b> - '+txt+'</small></div><div><button class="btn btn-verde btn-peq" onclick="window.location.href=\'gestao.html\'">🔄 RENOVAR</button><button class="btn btn-peq" onclick="window.location.href=\'gestao.html\'">📅 GESTÃO</button></div></div>';
-      });
-    } else {
-      html = '<p style="font-size:13px">Nenhum contrato ainda.</p>';
-    }
-    document.getElementById('listaContratosDash').innerHTML = html;
-  }catch(e){
-    document.getElementById('listaContratosDash').innerHTML = '<p style="font-size:13px;color:red">Erro: '+escapar(e.message)+'</p>';
-  }
+function fmtData(d){ let x=parseData(d); return x?x.toLocaleDateString('pt-PT'):'-'; }
+function vencimento(c){
+  let d=parseData(c.data); if(!d) return null;
+  let v=new Date(d); v.setDate(v.getDate()+30); return v;
 }
-let jaCarregou = false;
+let todos=[];
+async function carregar(){
+  let snap=await db.collection('contratos').get();
+  todos=[];
+  snap.forEach(function(doc){ let c=doc.data(); c._id=doc.id; todos.push(c); });
+  gerar();
+}
+function gerar(){
+  let mesVal=document.getElementById('mes').value;
+  if(!mesVal) return;
+  let ano=Number(mesVal.split('-')[0]);
+  let mes=Number(mesVal.split('-')[1]);
+  let nomeMes=new Date(ano,mes-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+  let doMes=todos.filter(function(c){
+    let d=parseData(c.data);
+    return d && d.getFullYear()===ano && (d.getMonth()+1)===mes;
+  });
+  let atuais=todos.filter(function(c){ return (c.estado||'').toUpperCase()!=='RENOVADO'; });
+  let hoje=new Date(); hoje.setHours(0,0,0,0);
+  let vencidos=atuais.filter(function(c){ let v=vencimento(c); return v && v<hoje; });
+  let avencer=atuais.filter(function(c){
+    let v=vencimento(c); if(!v) return false;
+    let dias=Math.ceil((v-hoje)/86400000);
+    return dias>=0 && dias<=5;
+  });
+  let pagoMes=doMes.filter(function(c){ return (c.estado||'').toUpperCase()==='PAGO'; });
+  let pendenteMes=doMes.filter(function(c){ return (c.estado||'').toUpperCase()==='PENDENTE'; });
+  let totalPago=pagoMes.reduce(function(s,c){return s+Number(c.valor||0);},0);
+  let totalPendente=pendenteMes.reduce(function(s,c){return s+Number(c.valor||0);},0);
+  let totalMes=doMes.reduce(function(s,c){return s+Number(c.valor||0);},0);
+  let totalAtual=atuais.reduce(function(s,c){return s+Number(c.valor||0);},0);
+  doMes.sort(function(a,b){ return Number(a.ficha||0)-Number(b.ficha||0); });
+  atuais.sort(function(a,b){ return Number(a.ficha||0)-Number(b.ficha||0); });
+  let html='';
+  html+='<div class="topo"><img src="logo-afoncing.png"><h2>AFOCING</h2><div class="sub">EXPORT - IMPORT</div>';
+  html+='<div class="empresa">AFOCING CONNECTIVITY ANGOLA<br>PRESTAÇÃO DE SERVIÇOS, COMÉRCIO GERAL, IMPORTAÇÃO E EXPORTAÇÃO, MARKETING, TELECOMUNICAÇÕES, TRANSPORTE, CONSTRUÇÃO CIVIL E OBRAS PÚBLICAS - NIF: 5002061406 - CONTACTOS +244 926243026 - E-MAIL: afocing.geral@gmail.com</div>';
+  html+='<div class="linha-preta"></div></div>';
+  html+='<div class="titulo">RELATÓRIO MENSAL</div><div class="mes">'+escapar(nomeMes)+'</div>';
+  html+='<div class="resumo">';
+  html+='<div class="cx"><b>'+doMes.length+'</b><p>CONTRATOS DO MÊS<br>(NOVOS + RENOVAÇÕES)</p></div>';
+  html+='<div class="cx verde"><b>'+fmt(totalPago)+' Kz</b><p>RECEBIDO / PAGO NO MÊS<br>('+pagoMes.length+' contratos)</p></div>';
+  html+='<div class="cx laranja"><b>'+fmt(totalPendente)+' Kz</b><p>PENDENTE NO MÊS<br>('+pendenteMes.length+' contratos)</p></div>';
+  html+='<div class="cx"><b>'+atuais.length+'</b><p>CLIENTES / INSTALAÇÕES<br>ATUAIS</p></div>';
+  html+='<div class="cx vermelho"><b>'+vencidos.length+'</b><p>VENCIDOS HOJE</p></div>';
+  html+='<div class="cx laranja"><b>'+avencer.length+'</b><p>A VENCER EM 5 DIAS</p></div>';
+  html+='</div>';
+  html+='<div class="sec">1. CONTRATOS INICIADOS / RENOVADOS EM '+escapar(nomeMes.toUpperCase())+'</div>';
+  html+='<table><tr><th>Ficha</th><th>Cliente</th><th>Plano</th><th>Data</th><th>Estado</th><th class="num">Valor (Kz)</th></tr>';
+  if(doMes.length===0) html+='<tr><td colspan="6">Nenhum contrato neste mês.</td></tr>';
+  doMes.forEach(function(c){
+    html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+fmtData(c.data)+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
+  });
+  html+='<tr class="total"><td colspan="5">TOTAL DO MÊS</td><td class="num">'+fmt(totalMes)+' Kz</td></tr></table>';
+  html+='<div class="sec">2. TODOS OS CLIENTES ATUAIS</div>';
+  html+='<table><tr><th>Ficha</th><th>Cliente</th><th>Telefone</th><th>Plano</th><th>Vence</th><th>Estado</th><th class="num">Valor (Kz)</th></tr>';
+  atuais.forEach(function(c){
+    let v=vencimento(c);
+    html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.telefone||c.tel||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+(v?v.toLocaleDateString('pt-PT'):'-')+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
+  });
+  html+='<tr class="total"><td colspan="6">TOTAL MENSAL ATUAL ('+atuais.length+' instalações)</td><td class="num">'+fmt(totalAtual)+' Kz</td></tr></table>';
+  html+='<div class="assinatura"><div><div class="lin"></div><b>ELABORADO POR</b></div><div><div class="lin"></div><b>A DIREÇÃO</b><div>AFOCING CONNECTIVITY ANGOLA</div></div></div>';
+  html+='<p style="text-align:center;font-size:11px;margin-top:24px">Cabinda, '+new Date().toLocaleDateString('pt-PT')+'</p>';
+  document.getElementById('folha').innerHTML=html;
+}
+let agora=new Date();
+document.getElementById('mes').value=agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0');
+let ja=false;
 firebase.auth().onAuthStateChanged(function(user){
   if(user){
-    document.getElementById('emailTop').innerText = user.email;
-    document.getElementById('emailDono').innerText = user.email;
-    localStorage.setItem('afocing_logado', 'sim');
-    localStorage.setItem('afocing_user', user.email);
-    if(!jaCarregou){ jaCarregou = true; carregar(); }
+    document.getElementById('emailTop').innerText=user.email;
+    localStorage.setItem('afocing_logado','sim');
+    localStorage.setItem('afocing_user',user.email);
+    if(!ja){ ja=true; carregar(); }
   } else {
     localStorage.removeItem('afocing_logado');
-    window.location.href = 'login-admin.html';
+    window.location.href='login-admin.html';
   }
 });
 </script>
