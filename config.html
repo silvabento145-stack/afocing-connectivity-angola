@@ -42,7 +42,6 @@ input{width:100%;padding:12px;border:none;outline:none;border-radius:10px;font-s
 </style>
 </head>
 <body>
-<script>if(localStorage.getItem('afocing_logado')!=='sim'){window.location.href='login-admin.html';}</script>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
@@ -55,14 +54,14 @@ input{width:100%;padding:12px;border:none;outline:none;border-radius:10px;font-s
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
 <a href="funcionarios.html">👤 <span>Funcionários</span></a>
 <a href="config.html" class="ativo">⚙️ <span>Configurações</span></a>
-<a href="#" onclick="sair()">🚪 <span>Sair</span></a>
+<a href="#" onclick="sair(event)">🚪 <span>Sair</span></a>
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>⚙️ Configurações</h1><p>Logado: <span id="emailTop"></span></p></div><div class="badge">DONO</div></div>
+<div class="top"><div><h1>⚙️ Configurações</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
 
 <div class="boxes">
-<div class="box"><b id="totalFunc">0</b><p>FUNCIONÁRIOS</p></div>
+<div class="box"><b id="totalFunc">...</b><p>FUNCIONÁRIOS</p></div>
 </div>
 
 <div class="card">
@@ -82,7 +81,7 @@ input{width:100%;padding:12px;border:none;outline:none;border-radius:10px;font-s
 
 <div class="card">
 <h3>👥 Lista de Funcionários</h3>
-<div id="listaFunc"><p style="font-size:13px">A carregar...</p></div>
+<div id="listaFunc"><p style="font-size:13px">A verificar login...</p></div>
 </div>
 
 </div>
@@ -90,10 +89,22 @@ input{width:100%;padding:12px;border:none;outline:none;border-radius:10px;font-s
 const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-let email = localStorage.getItem('afocing_user') || 'silvabento145@gmail.com';
-document.getElementById('emailTop').innerText = email;
-document.getElementById('emailConta').innerText = email;
-function sair(){ localStorage.removeItem('afocing_logado'); localStorage.removeItem('afocing_token'); window.location.href='login-admin.html'; }
+
+function escapar(t){
+  return String(t ?? '').replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+async function sair(event){
+  if(event) event.preventDefault();
+  try{ await firebase.auth().signOut(); }catch(e){}
+  localStorage.removeItem('afocing_logado');
+  localStorage.removeItem('afocing_user');
+  localStorage.removeItem('afocing_token');
+  window.location.href = 'login-admin.html';
+}
+
 function guardar(){
   let msg = document.getElementById('msg');
   localStorage.setItem('afocing_empresa', document.getElementById('nomeEmpresa').value);
@@ -102,6 +113,7 @@ function guardar(){
   msg.className = 'msg sucesso';
   msg.innerText = 'Guardado com sucesso!';
 }
+
 async function carregar(){
   try{
     let fun = await db.collection('funcionarios').get();
@@ -112,15 +124,32 @@ async function carregar(){
     } else {
       fun.forEach(function(d){
         let f = d.data();
-        html += '<div class="func"><div><b>' + (f.nome||'-') + '</b><br><small>' + (f.cargo||f.funcao||'-') + ' | ' + (f.telefone||f.tel||'-') + '</small></div><div><small>' + (f.estado||'ATIVO') + '</small></div></div>';
+        html += '<div class="func"><div><b>' + escapar(f.nome||'-') + '</b><br><small>' + escapar(f.cargo||f.funcao||'-') + ' | ' + escapar(f.telefone||f.tel||'-') + '</small></div><div><small>' + escapar(f.estado||'ATIVO') + '</small></div></div>';
       });
     }
     document.getElementById('listaFunc').innerHTML = html;
   }catch(e){
-    document.getElementById('listaFunc').innerHTML = '<p style="font-size:13px;color:red">Erro: ' + e.message + '</p>';
+    document.getElementById('listaFunc').innerHTML = '<p style="font-size:13px;color:red">Erro: ' + escapar(e.message) + '</p>';
   }
 }
-carregar();
+
+// A CORREÇÃO: só carrega depois do Firebase confirmar o login
+let jaCarregou = false;
+firebase.auth().onAuthStateChanged(function(user){
+  if(user){
+    document.getElementById('emailTop').innerText = user.email;
+    document.getElementById('emailConta').innerText = user.email;
+    localStorage.setItem('afocing_logado', 'sim');
+    localStorage.setItem('afocing_user', user.email);
+    if(!jaCarregou){
+      jaCarregou = true;
+      carregar();
+    }
+  } else {
+    localStorage.removeItem('afocing_logado');
+    window.location.href = 'login-admin.html';
+  }
+});
 </script>
 </body>
 </html>
