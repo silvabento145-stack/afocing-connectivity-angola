@@ -46,7 +46,6 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 </style>
 </head>
 <body>
-<script>if(localStorage.getItem('afocing_logado')!=='sim'){window.location.href='login-admin.html';}</script>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
@@ -59,11 +58,11 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
 <a href="funcionarios.html">👤 <span>Funcionários</span></a>
 <a href="config.html">⚙️ <span>Configurações</span></a>
-<a href="#" onclick="sair()">🚪 <span>Sair</span></a>
+<a href="#" onclick="sair(event)">🚪 <span>Sair</span></a>
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>📋 Controlo de Contratos - AFOCING</h1><p>Logado: <span id="emailTop"></span> | Hoje: <b id="hoje"></b></p></div><div class="badge">DONO</div></div>
+<div class="top"><div><h1>📋 Controlo de Contratos - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span> | Hoje: <b id="hoje"></b></p></div><div class="badge">DONO</div></div>
 
 <div class="alerta" id="alertaVenc">
 <h3>⚠️ ATENÇÃO - Tens clientes a vencer!</h3>
@@ -75,18 +74,18 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 </div>
 
 <div class="boxes">
-<div class="box"><b id="totalClientes">0</b><p>CLIENTES</p></div>
-<div class="box"><b id="totalContratos">0</b><p>CONTRATOS</p></div>
-<div class="box laranja"><b id="totalAvencer">0</b><p>⚠️ A VENCER (5 DIAS)</p></div>
-<div class="box vermelho"><b id="totalVencidos">0</b><p>❌ VENCIDOS</p></div>
+<div class="box"><b id="totalClientes">...</b><p>CLIENTES</p></div>
+<div class="box"><b id="totalContratos">...</b><p>CONTRATOS</p></div>
+<div class="box laranja"><b id="totalAvencer">...</b><p>⚠️ A VENCER (5 DIAS)</p></div>
+<div class="box vermelho"><b id="totalVencidos">...</b><p>❌ VENCIDOS</p></div>
 </div>
 <div class="boxes" style="grid-template-columns:1fr 1fr">
-<div class="box verde"><b id="totalFunc">0</b><p>FUNCIONÁRIOS</p></div>
-<div class="box"><b id="totalReceber">0 Kz</b><p>💰 A RECEBER ESTE MÊS</p></div>
+<div class="box verde"><b id="totalFunc">...</b><p>FUNCIONÁRIOS</p></div>
+<div class="box"><b id="totalReceber">...</b><p>💰 A RECEBER ESTE MÊS</p></div>
 </div>
 
 <div class="card"><h3>Painel do Dono</h3><p style="font-size:13px">Logado: <b id="emailDono"></b></p><button class="btn btn-laranja" onclick="window.location.href='gestao.html'">📅 IR PARA GESTÃO / VENCIMENTOS</button><button class="btn btn-verde" onclick="window.location.href='criar-contrato.html'">📝 CRIAR NOVO CONTRATO</button><button class="btn" onclick="window.location.href='config.html'">IR PARA CONFIGURAÇÕES</button></div>
-<div class="card"><h3>Contratos Recentes - Com Vencimento</h3><div id="listaContratosDash"><p style="font-size:13px">A carregar...</p></div></div>
+<div class="card"><h3>Contratos Recentes - Com Vencimento</h3><div id="listaContratosDash"><p style="font-size:13px">A verificar login...</p></div></div>
 </div>
 <script>
 const firebaseConfig = {
@@ -100,15 +99,28 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-let email = localStorage.getItem('afocing_user') || 'silvabento145@gmail.com';
-document.getElementById('emailTop').innerText = email;
-document.getElementById('emailDono').innerText = email;
 document.getElementById('hoje').innerText = new Date().toLocaleDateString('pt-PT');
-function sair(){ localStorage.removeItem('afocing_logado'); localStorage.removeItem('afocing_token'); window.location.href='login-admin.html'; }
+
+function escapar(t){
+  return String(t ?? '').replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+async function sair(event){
+  if(event) event.preventDefault();
+  try{ await firebase.auth().signOut(); }catch(e){}
+  localStorage.removeItem('afocing_logado');
+  localStorage.removeItem('afocing_user');
+  localStorage.removeItem('afocing_token');
+  window.location.href = 'login-admin.html';
+}
+
 function parseData(d){ if(!d) return null; if(d.seconds) return new Date(d.seconds*1000); return new Date(d+'T12:00:00'); }
 function calcVencimento(data){ let d=parseData(data); if(!d) return null; let v=new Date(d); v.setDate(v.getDate()+30); return v; }
 function diasRestantes(venc){ if(!venc) return 999; let h=new Date(); h.setHours(0,0,0,0); return Math.ceil((venc-h)/(1000*60*60*24)); }
 let todosContratos = [];
+
 async function sincronizarClientesDeContratos(cliSnap, conSnap){
   try{
     let existentes = new Set();
@@ -146,16 +158,15 @@ async function sincronizarClientesDeContratos(cliSnap, conSnap){
     }
   }catch(e){}
 }
+
 async function carregar(){
   try{
     let cli = await db.collection('clientes').get();
     let conAll = await db.collection('contratos').get();
     let fun = await db.collection('funcionarios').get();
-    // Sincroniza: cria em Clientes quem só existe em Contratos (Joao, Francisco Miguel)
     await sincronizarClientesDeContratos(cli, conAll);
-    // Recarrega clientes depois da sincronização
     cli = await db.collection('clientes').get();
-    // Contagem correta: clientes únicos de Clientes + Contratos, sem duplicar
+
     let nomesUnicos = new Set();
     cli.forEach(function(d){
       let n = ((d.data().nome||'')+'').toLowerCase().trim();
@@ -165,12 +176,14 @@ async function carregar(){
       let n = ((d.data().cliente||d.data().nome||'')+'').toLowerCase().trim();
       if(n) nomesUnicos.add(n);
     });
+
     document.getElementById('totalClientes').innerText = nomesUnicos.size;
     document.getElementById('totalContratos').innerText = conAll.size;
     document.getElementById('totalFunc').innerText = fun.size;
+
     todosContratos = [];
     conAll.forEach(doc=>{ let c=doc.data(); c._id=doc.id; todosContratos.push(c); });
-    // Contadores vencimento
+
     let av=0, ve=0, receber=0;
     let listaAlerta = [];
     todosContratos.forEach(c=>{
@@ -180,17 +193,20 @@ async function carregar(){
       if(dias<0){ ve++; }
       if(c.estado!=='RENOVADO') receber += Number(c.valor||0);
     });
+
     document.getElementById('totalAvencer').innerText = av;
     document.getElementById('totalVencidos').innerText = ve;
     document.getElementById('totalReceber').innerText = receber.toLocaleString('pt-AO')+' Kz';
-    // Alerta de manhã
+
     if(av>0 || ve>0){
       document.getElementById('alertaVenc').style.display='block';
-      document.getElementById('textoAlerta').innerHTML = `Hoje tens <b>${ve} vencidos</b> e <b>${av} a vencer nos próximos 5 dias</b>.<br>Clientes: <b>${listaAlerta.slice(0,5).join(', ')}</b>${listaAlerta.length>5?'...':''}<br>Renova já para não ficarem sem internet.`;
+      document.getElementById('alertaOk').style.display='none';
+      document.getElementById('textoAlerta').innerHTML = 'Hoje tens <b>'+ve+' vencidos</b> e <b>'+av+' a vencer nos próximos 5 dias</b>.<br>Clientes: <b>'+listaAlerta.slice(0,5).map(escapar).join(', ')+'</b>'+(listaAlerta.length>5?'...':'')+'<br>Renova já para não ficarem sem internet.';
     } else {
+      document.getElementById('alertaVenc').style.display='none';
       document.getElementById('alertaOk').style.display='block';
     }
-    // Recentes ordenados por vencimento
+
     let recentes = [...todosContratos].sort((a,b)=> diasRestantes(calcVencimento(a.data)) - diasRestantes(calcVencimento(b.data))).slice(0,5);
     let html = '';
     if(recentes.length>0){
@@ -200,14 +216,17 @@ async function carregar(){
         let vencTxt = venc ? venc.toLocaleDateString('pt-PT') : '-';
         let cls = dias<0 ? 'vencido' : dias<=5 ? 'avencer' : '';
         let txt = dias<0 ? '❌ VENCIDO há '+Math.abs(dias)+' dias' : dias<=5 ? '⚠️ VENCE EM '+dias+' DIAS' : '✅ Faltam '+dias+' dias';
-        html += `<div class="contrato ${cls}"><div><b>Ficha ${c.ficha||'-'} - ${c.cliente||c.nome||'-'}</b><br><small>BI: ${c.bi||'-'} | Morador: ${c.morador||'-'} | ${c.servico||c.plano||'-'} | ${Number(c.valor||0).toLocaleString('pt-AO')} Kz | ${c.estado||'-'}</small><br><small>📅 Vence: <b>${vencTxt}</b> - ${txt}</small></div><div><button class="btn btn-verde btn-peq" onclick="renovarRapido('${c._id}')">🔄 RENOVAR</button><button class="btn btn-peq" onclick="window.location.href='gestao.html'">📅 GESTÃO</button></div></div>`;
+        html += '<div class="contrato '+cls+'"><div><b>Ficha '+escapar(c.ficha||'-')+' - '+escapar(c.cliente||c.nome||'-')+'</b><br><small>BI: '+escapar(c.bi||'-')+' | Morador: '+escapar(c.morador||'-')+' | '+escapar(c.servico||c.plano||'-')+' | '+Number(c.valor||0).toLocaleString('pt-AO')+' Kz | '+escapar(c.estado||'-')+'</small><br><small>📅 Vence: <b>'+vencTxt+'</b> - '+txt+'</small></div><div><button class="btn btn-verde btn-peq" onclick="renovarRapido(\''+c._id+'\')">🔄 RENOVAR</button><button class="btn btn-peq" onclick="window.location.href=\'gestao.html\'">📅 GESTÃO</button></div></div>';
       });
-    } else { html = '<p style="font-size:13px">Nenhum contrato ainda.</p>'; }
+    } else {
+      html = '<p style="font-size:13px">Nenhum contrato ainda.</p>';
+    }
     document.getElementById('listaContratosDash').innerHTML = html;
   }catch(e){
-    document.getElementById('listaContratosDash').innerHTML = '<p style="font-size:13px;color:red">Erro: '+e.message+'</p>';
+    document.getElementById('listaContratosDash').innerHTML = '<p style="font-size:13px;color:red">Erro: '+escapar(e.message)+'</p>';
   }
 }
+
 async function renovarRapido(id){
   if(!confirm('Renovar este contrato por mais 30 dias a partir de hoje?')) return;
   let c = todosContratos.find(x=>x._id===id);
@@ -222,7 +241,24 @@ async function renovarRapido(id){
     carregar();
   }catch(e){ alert('Erro: '+e.message); }
 }
-carregar();
+
+// A CORREÇÃO: só carrega depois do Firebase confirmar o login
+let jaCarregou = false;
+firebase.auth().onAuthStateChanged(function(user){
+  if(user){
+    document.getElementById('emailTop').innerText = user.email;
+    document.getElementById('emailDono').innerText = user.email;
+    localStorage.setItem('afocing_logado', 'sim');
+    localStorage.setItem('afocing_user', user.email);
+    if(!jaCarregou){
+      jaCarregou = true;
+      carregar();
+    }
+  } else {
+    localStorage.removeItem('afocing_logado');
+    window.location.href = 'login-admin.html';
+  }
+});
 </script>
 </body>
 </html>
