@@ -10,118 +10,165 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',Arial,sans-serif}
-body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
-.sidebar{width:230px;background:#1a237e;color:white;padding:18px 0;flex-shrink:0;height:100vh;position:sticky;top:0}
+body{background:#eef2ff;display:flex;min-height:100vh}
+.sidebar{width:230px;background:#1a237e;color:white;padding:18px 0;flex-shrink:0;position:sticky;top:0;height:100vh}
 .sidebar .logo{text-align:center;padding:0 15px 15px}
 .sidebar .logo img{width:80px;height:80px;border-radius:50%;background:#e8ddc8;object-fit:cover}
 .sidebar .logo h2{font-size:18px;margin-top:5px}
 .sidebar .logo p{font-size:10px;color:#ffb300;font-weight:700}
 .menu a{display:block;color:white;text-decoration:none;padding:12px 20px;font-size:14px;font-weight:600}
 .menu a.ativo,.menu a:hover{background:#ff6d00}
-.main{flex:1;padding:18px;overflow-y:auto;height:100vh}
+.main{flex:1;padding:18px;overflow-y:auto}
 .top{background:white;border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:center}
 .top h1{color:#1a237e;font-size:19px}
 .top p{font-size:12px;color:#555}
-.card{background:white;border-radius:14px;padding:22px;margin-top:14px}
-.card h3{color:#1a237e;font-size:15px;margin-bottom:14px}
-.badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
-.btn{width:100%;background:#1a237e;color:white;border:0;padding:14px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:12px;font-size:14px}
-.btn-laranja{background:#ff6d00}
-.btn-cinza{background:#64748b}
+.btn{width:100%;background:#1a237e;color:white;border:none;padding:13px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:14px}
 .btn-verde{background:#16a34a}
-.linha{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f1f5f9;font-size:14px;gap:10px}
-.linha b{color:#1a237e;text-align:right}
-.status{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:800}
-.status.Ativo{background:#dcfce7;color:#166534}
-.status.Pendente{background:#fef9c3;color:#854d0e}
-.status.Cancelado{background:#fee2e2;color:#991b1b}
-@media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}}
-@media print{.sidebar,.top,.btn,.btn-laranja,.btn-cinza,.btn-verde{display:none!important}body{display:block;background:white}.main{padding:0;height:auto;overflow:visible}}
+.btn-laranja{background:#ff6d00}
+.badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
+#papel{background:white;border-radius:12px;padding:18px 22px;margin-top:14px;color:#111;font-family:Arial,sans-serif}
+#papel .papel-topo{text-align:center}
+#papel .papel-topo img{width:62px;height:62px;object-fit:contain}
+#papel .papel-topo h2{font-size:20px;font-weight:800;color:#111;letter-spacing:0.5px;line-height:1.1}
+#papel .papel-topo .sub{font-size:10px;font-weight:700;color:#111;margin-top:1px}
+#papel .papel-topo .empresa{font-size:11.5px;font-weight:800;color:#111;line-height:1.45;text-align:center;margin-top:6px;text-transform:uppercase}
+#papel .papel-topo .empresa-linha{border-bottom:2px solid #111;margin-top:5px}
+#papel .papel-ref{display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin:6px 0 4px 0}
+#papel .papel-titulo{text-align:center;font-size:12px;font-weight:800;color:#1a237e;margin:4px 0}
+#papel .papel-ficha{display:flex;justify-content:flex-end;gap:10px;font-size:11px;font-weight:700;margin:6px 0;text-align:right}
+#papel .sec-titulo{background:#1a237e;color:white;text-align:center;font-size:11px;font-weight:800;padding:5px;margin:10px 0 0 0}
+#papel table{width:100%;border-collapse:collapse;font-size:11.5px}
+#papel table td{border:1px solid #cbd5e1;padding:5px 8px;vertical-align:middle}
+#papel table td.lab{background:#e8eaf6;color:#1a237e;font-weight:700;width:32%;font-size:11px}
+#papel table td.val{font-weight:700;text-transform:uppercase}
+#papel .obs-texto{font-size:11px;line-height:1.5;text-align:justify;padding:8px;border:1px solid #cbd5e1;border-top:none;text-transform:uppercase}
+#papel .ass{display:grid;grid-template-columns:1fr 1fr;gap:50px;padding-top:70px}
+#papel .ass .linha{border-bottom:1px solid #111;height:18px;margin-bottom:4px}
+#papel .ass b{font-size:11px}
+#papel .data-final{text-align:center;font-size:11px;margin-top:26px}
+@page{size:A4;margin:0}
+@media print{html,body{margin:0!important;padding:0!important}body{background:white;display:block}.sidebar,.top,.btn{display:none!important}.main{padding:0}#papel{display:block!important;margin:0;border-radius:0;padding:14mm 14mm 10mm 14mm}}
+@media(max-width:900px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}}
 </style>
 </head>
 <body>
-<script>if(localStorage.getItem('afocing_logado')!=='sim'){window.location.href='login-admin.html';}</script>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
 <a href="dashboard.html">📊 <span>Dashboard</span></a>
 <a href="clientes.html">👥 <span>Clientes</span></a>
 <a href="contratos.html" class="ativo">📄 <span>Contratos</span></a>
+<a href="gestao.html">📅 <span>Gestão / Vencimentos</span></a>
+<a href="mensagens.html">📢 <span>Mensagens</span></a>
 <a href="planos.html">📦 <span>Planos</span></a>
 <a href="novo-cliente.html">➕ <span>Novo Cliente</span></a>
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
 <a href="funcionarios.html">👤 <span>Funcionários</span></a>
 <a href="config.html">⚙️ <span>Configurações</span></a>
-<a href="#" onclick="sair()">🚪 <span>Sair</span></a>
+<a href="#" onclick="sair(event)">🚪 <span>Sair</span></a>
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>📄 Ver Contrato - AFOCING</h1><p>Logado: <span id="emailTop"></span></p></div><div class="badge">DONO</div></div>
-
-<div class="card" id="cardContrato">
-<h3 id="titulo">A carregar contrato...</h3>
-<div id="detalhes"><p style="font-size:13px">A carregar...</p></div>
-</div>
-
-<div class="card">
-<button class="btn btn-verde" onclick="window.print()">🖨️ IMPRIMIR / SALVAR PDF</button>
-<button class="btn btn-laranja" onclick="window.location.href='contratos.html'">📄 VOLTAR PARA CONTRATOS</button>
-<button class="btn btn-cinza" onclick="window.location.href='criar-contrato.html'">📝 CRIAR NOVO CONTRATO</button>
-</div>
+<div class="top"><div><h1>📄 Folha do Contrato</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
+<div id="papel"><p style="font-size:13px">A carregar contrato...</p></div>
+<button class="btn btn-verde" onclick="window.print()">🖨️ IMPRIMIR / GUARDAR PDF</button>
+<button class="btn btn-laranja" onclick="window.location.href='gestao.html'">🔄 RENOVAR NA GESTÃO</button>
+<button class="btn" style="background:#64748b" onclick="window.location.href='contratos.html'">⬅️ VOLTAR PARA CONTRATOS</button>
 </div>
 <script>
-// ==== FIREBASE AFOCING2 ====
-const firebaseConfig = {
-  apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4",
-  authDomain: "afocing2.firebaseapp.com",
-  projectId: "afocing2",
-  storageBucket: "afocing2.firebasestorage.app",
-  messagingSenderId: "264229206415",
-  appId: "1:264229206415:web:b6265d273f9f98c6da33fa",
-  measurementId: "G-4S8V176MJ1"
-};
+const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
 firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
 const db = firebase.firestore();
-// ======================================================
-let email = localStorage.getItem('afocing_user') || 'silvabento145@gmail.com';
-document.getElementById('emailTop').innerText = email;
-function sair(){ localStorage.removeItem('afocing_logado'); localStorage.removeItem('afocing_token'); window.location.href='login-admin.html'; }
-
+async function sair(event){
+  if(event) event.preventDefault();
+  try{ await firebase.auth().signOut(); }catch(e){}
+  localStorage.removeItem('afocing_logado');
+  window.location.href='login-admin.html';
+}
+function fmt(n){ return Number(n||0).toLocaleString('pt-AO'); }
+function parseData(d){
+  if(!d) return null;
+  if(d.seconds) return new Date(d.seconds*1000);
+  return new Date(d+'T12:00:00');
+}
+function fmtData(d){
+  let x=parseData(d);
+  return x ? x.toLocaleDateString('pt-PT') : '';
+}
+function calcVencimento(c){
+  if(c.vencimento) return c.vencimento;
+  let d=parseData(c.data);
+  if(!d) return '';
+  let v=new Date(d);
+  v.setMonth(v.getMonth()+1);
+  return v.toISOString().split('T')[0];
+}
+function escapar(t){
+  return String(t ?? '').replace(/[&<>"']/g, function(ch){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
 async function carregar(){
-  let id = new URLSearchParams(window.location.search).get('id');
-  if(!id){
-    document.getElementById('titulo').innerText = '❌ Contrato não encontrado';
-    document.getElementById('detalhes').innerHTML = '<p style="font-size:13px">Volta para Contratos e clica em VER.</p>';
-    return;
-  }
+  let id=new URLSearchParams(window.location.search).get('id');
+  let papel=document.getElementById('papel');
+  if(!id){ papel.innerHTML='<p style="font-size:13px;color:red">Contrato não indicado.</p>'; return; }
   try{
-    let doc = await db.collection('contratos').doc(id).get();
-    if(!doc.exists){
-      document.getElementById('titulo').innerText = '❌ Contrato não encontrado';
-      document.getElementById('detalhes').innerHTML = '<p style="font-size:13px">Este contrato foi apagado ou o link está errado.</p>';
-      return;
-    }
-    let x = doc.data();
-    document.getElementById('titulo').innerText = '📄 Ficha ' + (x.ficha||'-') + ' - ' + (x.cliente||x.nome||'-');
-    let dataCriacao = x.criado ? new Date(x.criado).toLocaleDateString('pt-AO') : '-';
-    document.getElementById('detalhes').innerHTML = `
-      <div class="linha"><span>Nº da Ficha</span><b>${x.ficha||'-'}</b></div>
-      <div class="linha"><span>Nome do Cliente</span><b>${x.cliente||x.nome||'-'}</b></div>
-      <div class="linha"><span>Nº do BI</span><b>${x.bi||'-'}</b></div>
-      <div class="linha"><span>Morador / Bairro</span><b>${x.morador||x.endereco||'-'}</b></div>
-      <div class="linha"><span>Serviço / Plano</span><b>${x.servico||x.plano||'-'}</b></div>
-      <div class="linha"><span>Valor</span><b>${x.valor||'-'} Kz / mês</b></div>
-      <div class="linha"><span>Estado</span><b><span class="status ${x.estado||'Ativo'}">${x.estado||'Ativo'}</span></b></div>
-      <div class="linha"><span>Data de Criação</span><b>${dataCriacao}</b></div>
-      <div class="linha"><span>ID no Sistema</span><b style="font-size:11px">${doc.id}</b></div>
-    `;
+    let doc=await db.collection('contratos').doc(id).get();
+    if(!doc.exists){ papel.innerHTML='<p style="font-size:13px;color:red">Contrato não encontrado.</p>'; return; }
+    let c=doc.data();
+    let ficha=c.ficha||'___';
+    let cliente=(c.cliente||c.nome||'').toUpperCase();
+    let bi=(c.bi||'').toUpperCase();
+    let tel=c.telefone||c.tel||'';
+    let morador=(c.morador||c.endereco||'').toUpperCase();
+    let municipio=(c.municipio||'CABINDA').toUpperCase();
+    let plano=(c.planoNome||c.plano||'').toUpperCase();
+    let servico=(c.servico||c.tipoServico||'').toUpperCase();
+    let total=c.totalMbps||c.total||'';
+    let down=c.download||'';
+    let up=c.upload||'';
+    let equip=(c.equipamento||'').toUpperCase();
+    let obs=c.obs||'A ANTENA, CABOS, POE, E OUTROS SEUS COMPONENTES, SÃO PROPRIEDADE DA EMPRESA E OS SERVIÇOS SÓ SERÃO EXECUTADOS APÓS APRESENTAÇÃO DE PROVA DE PAGAMENTOS A NOSSA ÁREA COMERCIAL. CARO CLIENTE, INFORMAMOS QUE DENTRO DE 72 HORAS, OS TÉCNICOS VIRÃO FAZER A INSTALAÇÃO.';
+    let html='';
+    html += '<div class="papel-topo"><img src="logo-afoncing.png"><h2>AFOCING</h2><div class="sub">EXPORT - IMPORT</div>';
+    html += '<div class="empresa">AFOCING CONNECTIVITY ANGOLA<br>PRESTAÇÃO DE SERVIÇOS, COMÉRCIO GERAL, IMPORTAÇÃO E EXPORTAÇÃO, MARKETING, TELECOMUNICAÇÕES, TRANSPORTE, CONSTRUÇÃO CIVIL E OBRAS PÚBLICAS - NIF: 5002061406 - CONTACTOS +244 926243026 - E-MAIL: afocing.geral@gmail.com</div>';
+    html += '<div class="empresa-linha"></div></div>';
+    html += '<div class="papel-ref"><span>S/Referência &nbsp; LUJO BAR CABINDA</span><span></span></div>';
+    html += '<div class="papel-titulo">CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE INTERNET</div>';
+    html += '<div class="papel-ficha">Ficha Nº ' + escapar(ficha) + ' &nbsp; | &nbsp; Data: ' + fmtData(c.data) + ' &nbsp; | &nbsp; Vencimento: ' + fmtData(calcVencimento(c)) + '</div>';
+    html += '<div class="sec-titulo">1. DADOS DO CLIENTE</div>';
+    html += '<table><tr><td class="lab">Nome Completo</td><td class="val">' + escapar(cliente) + '</td></tr>';
+    html += '<tr><td class="lab">BI / Passaporte</td><td class="val">' + escapar(bi) + '</td></tr>';
+    html += '<tr><td class="lab">Telefone</td><td class="val">' + escapar(tel) + '</td></tr>';
+    html += '<tr><td class="lab">Morador / Endereço</td><td class="val">' + escapar(morador) + '</td></tr>';
+    html += '<tr><td class="lab">Município</td><td class="val">' + escapar(municipio) + '</td></tr></table>';
+    html += '<div class="sec-titulo">2. PLANO CONTRATADO</div>';
+    html += '<table><tr><td class="lab">Plano</td><td class="val">' + escapar(plano) + '</td></tr>';
+    html += '<tr><td class="lab">Tipo de Serviço</td><td class="val">' + escapar(servico) + '</td></tr>';
+    html += '<tr><td class="lab">Total de Mbps</td><td class="val">' + escapar(total) + ' Mbps (Download ' + escapar(down) + ' Mbps / Upload ' + escapar(up) + ' Mbps)</td></tr>';
+    html += '<tr><td class="lab">Capacidade Mensal</td><td class="val">' + fmt(c.valor) + ' Kz / mês</td></tr>';
+    html += '<tr><td class="lab">Custo de Instalação</td><td class="val">' + fmt(c.instalacao) + ' Kz</td></tr>';
+    html += '<tr><td class="lab">Equipamento Fornecido</td><td class="val">' + escapar(equip) + '</td></tr></table>';
+    html += '<div class="sec-titulo">3. OBSERVAÇÃO</div><div class="obs-texto">' + escapar(obs) + '</div>';
+    html += '<div class="ass"><div><div class="linha"></div><b>PELA EMPRESA</b><div style="font-size:10px;margin-top:2px">AFOCING CONNECTIVITY ANGOLA</div></div><div><div class="linha"></div><b>O CLIENTE</b><div style="font-size:10px;margin-top:2px">' + escapar(cliente) + '</div></div></div>';
+    html += '<div class="data-final">Data: ____ / ____ / ________</div>';
+    papel.innerHTML=html;
   }catch(e){
-    document.getElementById('titulo').innerText = '❌ Erro';
-    document.getElementById('detalhes').innerHTML = '<p style="font-size:13px;color:red">Erro: '+e.message+'</p>';
+    papel.innerHTML='<p style="font-size:13px;color:red">Erro: '+escapar(e.message)+'</p>';
   }
 }
-carregar();
+let jaCarregou=false;
+firebase.auth().onAuthStateChanged(function(user){
+  if(user){
+    document.getElementById('emailTop').innerText=user.email;
+    localStorage.setItem('afocing_logado','sim');
+    localStorage.setItem('afocing_user',user.email);
+    if(!jaCarregou){ jaCarregou=true; carregar(); }
+  } else {
+    localStorage.removeItem('afocing_logado');
+    window.location.href='login-admin.html';
+  }
+});
 </script>
 </body>
 </html>
