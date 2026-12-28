@@ -27,8 +27,8 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 .mini span{font-size:12px;color:#555}
 .mini.verde b{color:#16a34a}.mini.laranja b{color:#f97316}.mini.vermelho b{color:#dc2626}.mini.azul b{color:#1a237e}
 .card{background:white;border-radius:14px;padding:20px;margin-top:14px}
-input,select{padding:12px;border:1px solid #ddd;border-radius:10px;font-size:14px}
-input{width:100%;margin-bottom:12px}
+input,select{padding:12px;border:1px solid #ddd;border-radius:10px;font-size:14px;width:100%}
+#pesquisa{margin-bottom:12px}
 .filtros{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .filtros button{padding:9px 14px;border:1px solid #ddd;background:#f8fafc;border-radius:20px;font-weight:700;cursor:pointer;font-size:12px}
 .filtros button.ativo{background:#1a237e;color:white}
@@ -39,14 +39,19 @@ input{width:100%;margin-bottom:12px}
 .cliente b{color:#1a237e}
 .cliente small{color:#555;display:block;line-height:1.5}
 .badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;color:white}
-.bg-verde{background:#16a34a}.bg-laranja{background:#f97316}.bg-vermelho{background:#dc2626}.bg-cinza{background:#64748b}
+.bg-verde{background:#16a34a}.bg-laranja{background:#f97316}.bg-vermelho{background:#dc2626}
 .btn{padding:9px 12px;border:0;border-radius:8px;font-weight:800;cursor:pointer;color:white;font-size:12px}
-.btn-renovar{background:#16a34a}
-.btn-wpp{background:#25D366}
-.btn-ver{background:#1a237e}
-.btn-cinza{background:#64748b}
+.btn-renovar{background:#16a34a}.btn-wpp{background:#25D366}.btn-ver{background:#1a237e}
 .barra{height:8px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin-top:6px}
 .barra div{height:100%}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;align-items:center;justify-content:center;padding:15px}
+.modal.aberto{display:flex}
+.modal-box{background:white;border-radius:16px;padding:22px;width:100%;max-width:440px;max-height:92vh;overflow-y:auto}
+.modal-box h3{color:#1a237e;font-size:17px}
+.modal-box p{font-size:13px;color:#555;margin:4px 0 10px}
+.modal-box label{font-size:13px;font-weight:700;color:#1a237e;display:block;margin:12px 0 4px}
+.modal-box .acoes{display:flex;gap:8px;margin-top:18px}
+.modal-box .acoes button{flex:1;padding:13px;border:0;border-radius:10px;font-weight:800;cursor:pointer;color:white}
 @media(max-width:800px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.cards{grid-template-columns:1fr 1fr}.cliente{flex-direction:column;align-items:flex-start}}
 </style>
 </head>
@@ -69,14 +74,12 @@ input{width:100%;margin-bottom:12px}
 </div>
 <div class="main">
 <div class="top"><div><h1>📅 Gestão - Do Contrato até Vencer</h1><p>Hoje: <b id="hoje"></b> | Vencimento = Data do Contrato + 30 dias</p></div><div class="badge bg-verde">DONO</div></div>
-
 <div class="cards">
 <div class="mini azul"><b id="tTotal">0</b><span>TOTAL CONTRATOS</span></div>
 <div class="mini verde"><b id="tAtivo">0</b><span>✅ ATIVOS</span></div>
 <div class="mini laranja"><b id="tAvencer">0</b><span>⚠️ A VENCER (5 dias)</span></div>
 <div class="mini vermelho"><b id="tVencido">0</b><span>❌ VENCIDOS</span></div>
 </div>
-
 <div class="card">
 <h3>🔍 Pesquisar / Filtrar</h3>
 <input id="pesquisa" placeholder="🔍 Pesquisar por nome, morador, BI..." oninput="mostrar()">
@@ -91,137 +94,137 @@ input{width:100%;margin-bottom:12px}
 <div id="lista"><p>A carregar...</p></div>
 </div>
 </div>
+
+<div class="modal" id="modalRenovar">
+<div class="modal-box">
+<h3>🔄 Renovar Contrato</h3>
+<p id="renCliente"></p>
+<label>📦 Plano (podes trocar)</label>
+<select id="renPlano" onchange="mudouPlano()"></select>
+<label>💰 Valor a pagar (Kz)</label>
+<input id="renValor" type="number">
+<label>Estado do pagamento</label>
+<select id="renEstado"><option value="PAGO">💰 PAGO</option><option value="PENDENTE">⏳ PENDENTE</option></select>
+<label>📅 Data de início</label>
+<input id="renData" type="date">
+<p id="renVencimento" style="font-weight:700;color:#16a34a"></p>
+<div class="acoes">
+<button style="background:#64748b" onclick="fecharRenovar()">CANCELAR</button>
+<button style="background:#16a34a" id="btnConfirmar" onclick="confirmarRenovar()">✅ CONFIRMAR</button>
+</div>
+</div>
+</div>
+
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4",
-  authDomain: "afocing2.firebaseapp.com",
-  projectId: "afocing2",
-  storageBucket: "afocing2.firebasestorage.app",
-  messagingSenderId: "264229206415",
-  appId: "1:264229206415:web:b6265d273f9f98c6da33fa",
-  measurementId: "G-4S8V176MJ1"
-};
+const firebaseConfig={apiKey:"AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4",authDomain:"afocing2.firebaseapp.com",projectId:"afocing2",storageBucket:"afocing2.firebasestorage.app",messagingSenderId:"264229206415",appId:"1:264229206415:web:b6265d273f9f98c6da33fa",measurementId:"G-4S8V176MJ1"};
 firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const auth = firebase.auth();
-function sair(){ localStorage.removeItem('afocing_logado'); auth.signOut().finally(()=>{ window.location.href='login-admin.html'; }); }
-let todos = [];
-let filtroAtual = 'todos';
-let hoje = new Date(); hoje.setHours(0,0,0,0);
-document.getElementById('hoje').innerText = hoje.toLocaleDateString('pt-PT');
-
-function parseData(d){
-  if(!d) return null;
-  if(d.seconds) return new Date(d.seconds*1000);
-  return new Date(d+'T12:00:00');
-}
-function calcVencimento(dataContrato){
-  let d = parseData(dataContrato);
-  if(!d) return null;
-  let v = new Date(d); v.setDate(v.getDate()+30);
-  return v;
-}
-function diasRestantes(venc){
-  if(!venc) return 999;
-  let h = new Date(); h.setHours(0,0,0,0);
-  return Math.ceil((venc - h)/(1000*60*60*24));
-}
-function getStatus(c){
-  let venc = calcVencimento(c.data);
-  let dias = diasRestantes(venc);
-  if(dias < 0) return {tipo:'vencido', texto:'❌ VENCIDO há '+Math.abs(dias)+' dias', cor:'bg-vermelho', classe:'vencido', dias:dias, venc:venc};
-  if(dias <= 5) return {tipo:'avencer', texto:'⚠️ VENCE EM '+dias+' DIAS', cor:'bg-laranja', classe:'avencer', dias:dias, venc:venc};
-  return {tipo:'ativo', texto:'✅ ATIVO - faltam '+dias+' dias', cor:'bg-verde', classe:'ativo', dias:dias, venc:venc};
-}
+const db=firebase.firestore(); const auth=firebase.auth();
+function sair(){localStorage.removeItem('afocing_logado');auth.signOut().finally(()=>{window.location.href='login-admin.html';});}
+let todos=[], planos=[], filtroAtual='todos', renovandoIdx=null;
+let hoje=new Date(); hoje.setHours(0,0,0,0);
+document.getElementById('hoje').innerText=hoje.toLocaleDateString('pt-PT');
+function parseData(d){if(!d)return null;if(d.seconds)return new Date(d.seconds*1000);return new Date(d+'T12:00:00');}
+function calcVencimento(data){let d=parseData(data);if(!d)return null;let v=new Date(d);v.setDate(v.getDate()+30);return v;}
+function diasRestantes(venc){if(!venc)return 999;let h=new Date();h.setHours(0,0,0,0);return Math.ceil((venc-h)/86400000);}
+function getStatus(c){let venc=calcVencimento(c.data);let dias=diasRestantes(venc);
+ if(dias<0)return{tipo:'vencido',texto:'❌ VENCIDO há '+Math.abs(dias)+' dias',cor:'bg-vermelho',classe:'vencido',dias:dias,venc:venc};
+ if(dias<=5)return{tipo:'avencer',texto:'⚠️ VENCE EM '+dias+' DIAS',cor:'bg-laranja',classe:'avencer',dias:dias,venc:venc};
+ return{tipo:'ativo',texto:'✅ ATIVO - faltam '+dias+' dias',cor:'bg-verde',classe:'ativo',dias:dias,venc:venc};}
 async function carregar(){
-  try{
-    todos = [];
-    let snap = await db.collection('contratos').get();
-    snap.forEach(doc=>{ let c=doc.data(); c._id=doc.id; todos.push(c); });
-    todos.sort((a,b)=>(b.criado||0)-(a.criado||0));
-    mostrar();
-  }catch(e){
-    document.getElementById('lista').innerHTML = '<p style="color:#dc2626"><b>Erro ao carregar:</b> '+e.message+'</p>';
-  }
-}
-function setFiltro(f, btn){
-  filtroAtual = f;
-  document.querySelectorAll('.filtros button').forEach(b=>b.classList.remove('ativo'));
-  btn.classList.add('ativo');
+ try{
+  let snap=await db.collection('contratos').get(); todos=[];
+  snap.forEach(doc=>{let c=doc.data();c._id=doc.id;todos.push(c);});
+  todos.sort((a,b)=>(b.criado||0)-(a.criado||0));
+  let snapP=await db.collection('planos').get(); planos=[];
+  snapP.forEach(doc=>{let p=doc.data();p._id=doc.id;planos.push(p);});
+  planos.sort((a,b)=>(a.preco||0)-(b.preco||0));
   mostrar();
+ }catch(e){document.getElementById('lista').innerHTML='<p style="color:#dc2626"><b>Erro:</b> '+e.message+'</p>';}
 }
+function setFiltro(f,btn){filtroAtual=f;document.querySelectorAll('.filtros button').forEach(b=>b.classList.remove('ativo'));btn.classList.add('ativo');mostrar();}
 function mostrar(){
-  let q = document.getElementById('pesquisa').value.toLowerCase();
-  let lista = document.getElementById('lista');
-  let tA=0, tV=0, tVe=0;
-  todos.forEach(c=>{ let s=getStatus(c); if(s.tipo==='ativo') tA++; if(s.tipo==='avencer') tV++; if(s.tipo==='vencido') tVe++; });
-  document.getElementById('tTotal').innerText = todos.length;
-  document.getElementById('tAtivo').innerText = tA;
-  document.getElementById('tAvencer').innerText = tV;
-  document.getElementById('tVencido').innerText = tVe;
-
-  let filtrados = todos.filter(c=>{
-    if(q && !((c.cliente||c.nome||'').toLowerCase().includes(q) || (c.morador||'').toLowerCase().includes(q) || (c.bi||'').toLowerCase().includes(q))) return false;
-    if(filtroAtual==='todos') return true;
-    if(filtroAtual==='pago') return (c.estado||'').toUpperCase()==='PAGO';
-    if(filtroAtual==='pendente') return (c.estado||'').toUpperCase()==='PENDENTE';
-    return getStatus(c).tipo===filtroAtual;
-  });
-  filtrados.sort((a,b)=> getStatus(a).dias - getStatus(b).dias);
-
-  if(filtrados.length===0){ lista.innerHTML='<p>Nenhum contrato neste filtro.</p>'; return; }
-  lista.innerHTML = filtrados.map(c=>{
-    let s = getStatus(c);
-    let inicio = parseData(c.data);
-    let inicioTxt = inicio ? inicio.toLocaleDateString('pt-PT') : '-';
-    let vencTxt = s.venc ? s.venc.toLocaleDateString('pt-PT') : '-';
-    let pct = Math.max(0, Math.min(100, ((30 - s.dias)/30)*100));
-    let corBarra = s.tipo==='vencido' ? '#dc2626' : s.tipo==='avencer' ? '#f97316' : '#16a34a';
-    let tel = (c.telefone||c.tel||'').replace(/\s/g,'');
-    let msgWpp = encodeURIComponent(`Olá ${c.cliente||c.nome}, aqui é AFOCING. O teu plano de internet vence dia ${vencTxt}. Queres renovar agora por ${Number(c.valor||0).toLocaleString('pt-AO')} Kz para continuar sem interrupção?`);
-    let idx = todos.indexOf(c);
-    return `<div class="cliente ${s.classe}">
-      <div style="flex:1">
-        <b>${c.cliente||c.nome||''} - Ficha Nº ${c.ficha||''}</b>
-        <small>📍 ${c.morador||''} | Município: ${c.municipio||'CABINDA'} | BI: ${c.bi||'-'} | Tel: ${c.telefone||c.tel||'-'}</small>
-        <small>📦 ${c.servico||c.tipoServico||''} | 💰 ${Number(c.valor||0).toLocaleString('pt-AO')} Kz / mês | Estado: ${c.estado||''}</small>
-        <small>📅 Início: <b>${inicioTxt}</b> → Vence: <b>${vencTxt}</b> | <span class="badge ${s.cor}">${s.texto}</span></small>
-        <div class="barra"><div style="width:${pct}%;background:${corBarra}"></div></div>
-        <small>Tempo usado: ${Math.round(pct)}% do mês</small>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;min-width:150px">
-        <button class="btn btn-renovar" onclick="renovar(${idx})">🔄 RENOVAR +30 DIAS</button>
-        ${tel ? `<button class="btn btn-wpp" onclick="window.open('https://wa.me/244${tel.replace(/^0+/,'')}?text=${msgWpp}','_blank')">💬 WHATSAPP</button>` : ''}
-        <button class="btn btn-ver" onclick="verContrato(${idx})">👁️ VER FICHA</button>
-      </div>
-    </div>`;
-  }).join('');
+ let q=document.getElementById('pesquisa').value.toLowerCase();
+ let lista=document.getElementById('lista');
+ let tA=0,tV=0,tVe=0;
+ todos.forEach(c=>{let s=getStatus(c);if(s.tipo==='ativo')tA++;if(s.tipo==='avencer')tV++;if(s.tipo==='vencido')tVe++;});
+ document.getElementById('tTotal').innerText=todos.length;
+ document.getElementById('tAtivo').innerText=tA;
+ document.getElementById('tAvencer').innerText=tV;
+ document.getElementById('tVencido').innerText=tVe;
+ let filtrados=todos.filter(c=>{
+  if(q&&!((c.cliente||c.nome||'').toLowerCase().includes(q)||(c.morador||'').toLowerCase().includes(q)||(c.bi||'').toLowerCase().includes(q)))return false;
+  if(filtroAtual==='todos')return true;
+  if(filtroAtual==='pago')return(c.estado||'').toUpperCase()==='PAGO';
+  if(filtroAtual==='pendente')return(c.estado||'').toUpperCase()==='PENDENTE';
+  return getStatus(c).tipo===filtroAtual;
+ });
+ filtrados.sort((a,b)=>getStatus(a).dias-getStatus(b).dias);
+ if(filtrados.length===0){lista.innerHTML='<p>Nenhum contrato neste filtro.</p>';return;}
+ lista.innerHTML=filtrados.map(c=>{
+  let s=getStatus(c);let inicio=parseData(c.data);
+  let inicioTxt=inicio?inicio.toLocaleDateString('pt-PT'):'-';
+  let vencTxt=s.venc?s.venc.toLocaleDateString('pt-PT'):'-';
+  let pct=Math.max(0,Math.min(100,((30-s.dias)/30)*100));
+  let corBarra=s.tipo==='vencido'?'#dc2626':s.tipo==='avencer'?'#f97316':'#16a34a';
+  let tel=(c.telefone||c.tel||'').replace(/\s/g,'');
+  let msgWpp=encodeURIComponent(`Olá ${c.cliente||c.nome}, aqui é AFOCING. O teu plano de internet vence dia ${vencTxt}. Queres renovar agora por ${Number(c.valor||0).toLocaleString('pt-AO')} Kz para continuar sem interrupção?`);
+  let idx=todos.indexOf(c);
+  return `<div class="cliente ${s.classe}"><div style="flex:1">
+   <b>${c.cliente||c.nome||''} - Ficha Nº ${c.ficha||''}</b>
+   <small>📍 ${c.morador||''} | Município: ${c.municipio||'CABINDA'} | BI: ${c.bi||'-'} | Tel: ${c.telefone||c.tel||'-'}</small>
+   <small>📦 ${c.servico||c.tipoServico||''} | 💰 ${Number(c.valor||0).toLocaleString('pt-AO')} Kz / mês | Estado: ${c.estado||''}</small>
+   <small>📅 Início: <b>${inicioTxt}</b> → Vence: <b>${vencTxt}</b> | <span class="badge ${s.cor}">${s.texto}</span></small>
+   <div class="barra"><div style="width:${pct}%;background:${corBarra}"></div></div>
+   <small>Tempo usado: ${Math.round(pct)}% do mês</small></div>
+   <div style="display:flex;flex-direction:column;gap:6px;min-width:150px">
+   <button class="btn btn-renovar" onclick="abrirRenovar(${idx})">🔄 RENOVAR</button>
+   ${tel?`<button class="btn btn-wpp" onclick="window.open('https://wa.me/244${tel.replace(/^0+/,'')}?text=${msgWpp}','_blank')">💬 WHATSAPP</button>`:''}
+   <button class="btn btn-ver" onclick="verContrato(${idx})">👁️ VER FICHA</button>
+   </div></div>`;
+ }).join('');
 }
-async function renovar(idx){
-  let c = todos[idx];
-  if(!confirm('Renovar '+ (c.cliente||c.nome) + ' por mais 30 dias?\nNovo vencimento será calculado a partir de hoje.')) return;
-  let hojeStr = new Date().toISOString().split('T')[0];
-  try{
-    await db.collection('contratos').doc(c._id).update({estado:'RENOVADO', renovadoEm:Date.now()});
-    let novo = {...c}; delete novo._id;
-    novo.data = hojeStr;
-    novo.estado = 'PAGO';
-    novo.criado = Date.now();
-    novo.renovacaoDe = c._id;
-    await db.collection('contratos').add(novo);
-    alert('✅ Renovado! Novo vencimento: ' + calcVencimento(hojeStr).toLocaleDateString('pt-PT'));
-    carregar();
-  }catch(e){ alert('Erro: '+e.message); }
+function abrirRenovar(idx){
+ renovandoIdx=idx; let c=todos[idx];
+ document.getElementById('renCliente').innerHTML='Cliente: <b>'+(c.cliente||c.nome||'')+'</b><br>Plano atual: '+(c.servico||c.tipoServico||'-')+' | '+Number(c.valor||0).toLocaleString('pt-AO')+' Kz';
+ let sel=document.getElementById('renPlano');
+ if(planos.length===0){alert('Nenhum plano encontrado. Cria planos na página Planos primeiro.');return;}
+ sel.innerHTML=planos.map((p,i)=>`<option value="${i}">${p.nome||''} - ${p.total||p.download||''} Mbps - ${Number(p.preco||0).toLocaleString('pt-AO')} Kz</option>`).join('');
+ let atual=planos.findIndex(p=>Number(p.preco)===Number(c.valor));
+ sel.value=atual>=0?atual:0;
+ document.getElementById('renEstado').value='PAGO';
+ document.getElementById('renData').value=new Date().toISOString().split('T')[0];
+ mudouPlano(); atualizarVencimento();
+ document.getElementById('modalRenovar').classList.add('aberto');
 }
-function verContrato(idx){
-  let c = todos[idx];
-  localStorage.setItem('afocing_cliente_contrato', JSON.stringify(c));
-  window.location.href='criar-contrato.html';
+function mudouPlano(){let p=planos[document.getElementById('renPlano').value];if(p)document.getElementById('renValor').value=p.preco||0;}
+function atualizarVencimento(){let d=document.getElementById('renData').value;let v=calcVencimento(d);document.getElementById('renVencimento').innerText=v?'Novo vencimento: '+v.toLocaleDateString('pt-PT'):'';}
+document.getElementById('renData').addEventListener('change',atualizarVencimento);
+function fecharRenovar(){document.getElementById('modalRenovar').classList.remove('aberto');}
+async function confirmarRenovar(){
+ let c=todos[renovandoIdx]; let p=planos[document.getElementById('renPlano').value];
+ let valor=Number(document.getElementById('renValor').value||0);
+ let data=document.getElementById('renData').value;
+ if(!p||!data){alert('Escolhe o plano e a data.');return;}
+ let btn=document.getElementById('btnConfirmar'); btn.disabled=true; btn.innerText='A guardar...';
+ try{
+  await db.collection('contratos').doc(c._id).update({estado:'RENOVADO',renovadoEm:Date.now()});
+  let novo={...c}; delete novo._id;
+  novo.data=data; novo.estado=document.getElementById('renEstado').value;
+  novo.valor=valor; novo.plano=p.nome||'';
+  novo.servico=(p.nome||'')+' - '+(p.total||p.download||'')+' Mbps';
+  novo.tipoServico=novo.servico;
+  novo.velocidade=p.total||p.download||'';
+  novo.download=p.download||p.total||''; novo.upload=p.upload||p.total||'';
+  novo.criado=Date.now(); novo.renovacaoDe=c._id;
+  await db.collection('contratos').add(novo);
+  fecharRenovar();
+  alert('✅ Renovado para '+novo.servico+' por '+valor.toLocaleString('pt-AO')+' Kz.\nVence: '+calcVencimento(data).toLocaleDateString('pt-PT'));
+  carregar();
+ }catch(e){alert('Erro: '+e.message);}
+ btn.disabled=false; btn.innerText='✅ CONFIRMAR';
 }
-auth.onAuthStateChanged(function(user){
-  if(user){ carregar(); }
-  else { window.location.href='login-admin.html'; }
-});
+function verContrato(idx){localStorage.setItem('afocing_cliente_contrato',JSON.stringify(todos[idx]));window.location.href='criar-contrato.html';}
+auth.onAuthStateChanged(function(user){if(user){carregar();}else{window.location.href='login-admin.html';}});
 </script>
 </body>
 </html>
