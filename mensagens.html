@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFOCING - Mensagens WhatsApp</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',Arial,sans-serif}
+body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
+.sidebar{width:230px;background:#1a237e;color:white;padding:18px 0;flex-shrink:0}
+.sidebar .logo{text-align:center;padding:0 15px 15px}
+.sidebar .logo img{width:80px;height:80px;border-radius:50%;background:#e8ddc8;object-fit:cover}
+.sidebar .logo h2{font-size:18px;margin-top:5px}
+.sidebar .logo p{font-size:10px;color:#ffb300;font-weight:700}
+.menu a{display:block;color:white;text-decoration:none;padding:12px 20px;font-size:14px;font-weight:600}
+.menu a.ativo,.menu a:hover{background:#ff6d00}
+.main{flex:1;padding:18px;overflow-y:auto}
+.top{background:white;border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:center}
+.top h1{color:#1a237e;font-size:19px}
+.top p{font-size:12px;color:#555}
+.card{background:white;border-radius:14px;padding:20px;margin-top:14px}
+.card h3{color:#1a237e;font-size:15px;margin-bottom:10px}
+label{font-size:13px;font-weight:700;color:#1a237e;display:block;margin:12px 0 4px}
+textarea,select,input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:14px}
+textarea{min-height:110px;resize:vertical}
+.vars{font-size:12px;color:#555;margin-top:6px;line-height:1.7}
+.vars b{background:#eef2ff;padding:2px 7px;border-radius:12px;color:#1a237e;cursor:pointer}
+.filtros{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.filtros button{padding:8px 12px;border:1px solid #ddd;background:#fff;border-radius:20px;font-weight:700;cursor:pointer;font-size:12px}
+.filtros button.ativo{background:#1a237e;color:white}
+.cliente{display:flex;align-items:center;gap:10px;border:1px solid #e2e8f0;border-radius:10px;padding:11px;margin-top:8px;flex-wrap:wrap}
+.cliente.vencido{border-left:5px solid #dc2626;background:#fef2f2}
+.cliente.avencer{border-left:5px solid #f97316;background:#fff7ed}
+.cliente.ativo{border-left:5px solid #16a34a}
+.cliente.enviado{opacity:.55}
+.cliente input[type=checkbox]{width:20px;height:20px;flex-shrink:0}
+.cliente .info{flex:1;min-width:200px}
+.cliente small{color:#555;display:block}
+.badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;color:white}
+.bg-verde{background:#16a34a}.bg-laranja{background:#f97316}.bg-vermelho{background:#dc2626}.bg-cinza{background:#64748b}
+.btn-wpp{background:#25D366;color:white;border:0;padding:9px 14px;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
+.btn-grande{width:100%;background:#25D366;color:white;border:0;padding:15px;border-radius:12px;font-weight:800;cursor:pointer;font-size:15px;margin-top:14px}
+.btn-cinza{background:#64748b;color:white;border:0;padding:9px 14px;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
+.progresso{font-weight:800;color:#1a237e;margin-top:10px;text-align:center}
+@media(max-width:800px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}}
+</style>
+</head>
+<body>
+<script>if(localStorage.getItem('afocing_logado')!=='sim'){window.location.href='login-admin.html';}</script>
+<div class="sidebar">
+<div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
+<div class="menu">
+<a href="dashboard.html">📊 <span>Dashboard</span></a>
+<a href="clientes.html">👥 <span>Clientes</span></a>
+<a href="contratos.html">📄 <span>Contratos</span></a>
+<a href="gestao.html">📅 <span>Gestão / Vencimentos</span></a>
+<a href="mensagens.html" class="ativo">📢 <span>Mensagens</span></a>
+<a href="planos.html">📦 <span>Planos</span></a>
+<a href="novo-cliente.html">➕ <span>Novo Cliente</span></a>
+<a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
+<a href="funcionarios.html">👤 <span>Funcionários</span></a>
+<a href="config.html">⚙️ <span>Configurações</span></a>
+<a href="#" onclick="sair()">🚪 <span>Sair</span></a>
+</div>
+</div>
+<div class="main">
+<div class="top"><div><h1>📢 Mensagens WhatsApp</h1><p>Escreve uma vez, envia para todos, um clique por cliente</p></div><div class="badge bg-verde">DONO</div></div>
+
+<div class="card">
+<h3>✍️ 1. Escolhe o modelo e escreve a mensagem</h3>
+<label>Modelo pronto</label>
+<select id="modelo" onchange="usarModelo()">
+<option value="cobranca">💰 Cobrança - plano vencido</option>
+<option value="avencer">⚠️ Aviso - plano a vencer</option>
+<option value="aviso">📢 Aviso geral para todos</option>
+<option value="livre">✍️ Mensagem livre</option>
+</select>
+<label>Mensagem</label>
+<textarea id="mensagem"></textarea>
+<p class="vars">Clica para inserir na mensagem, o sistema troca pelo dado de cada cliente:<br>
+<b onclick="inserir('{nome}')">{nome}</b> <b onclick="inserir('{valor}')">{valor}</b> <b onclick="inserir('{vencimento}')">{vencimento}</b> <b onclick="inserir('{plano}')">{plano}</b> <b onclick="inserir('{ficha}')">{ficha}</b></p>
+</div>
+
+<div class="card">
+<h3>👥 2. Escolhe quem recebe <span id="total" style="font-size:12px;color:#ff6d00"></span></h3>
+<div class="filtros">
+<button class="ativo" onclick="setFiltro('todos',this)">TODOS</button>
+<button onclick="setFiltro('vencido',this)">❌ VENCIDOS</button>
+<button onclick="setFiltro('avencer',this)">⚠️ A VENCER</button>
+<button onclick="setFiltro('ativo',this)">✅ ATIVOS</button>
+<button onclick="marcarTodos(true)">☑️ MARCAR TODOS</button>
+<button onclick="marcarTodos(false)">⬜ DESMARCAR</button>
+</div>
+<div id="lista"><p>A carregar clientes...</p></div>
+<button class="btn-grande" onclick="enviarProximo()">💬 ENVIAR PARA O PRÓXIMO</button>
+<p class="progresso" id="progresso"></p>
+<p style="font-size:12px;color:#555;text-align:center;margin-top:6px">Ao clicar, abre o WhatsApp já com a mensagem escrita. Apertas enviar lá, voltas aqui e clicas outra vez para o próximo.</p>
+</div>
+</div>
+
+<script>
+const firebaseConfig={apiKey:"AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4",authDomain:"afocing2.firebaseapp.com",projectId:"afocing2",storageBucket:"afocing2.firebasestorage.app",messagingSenderId:"264229206415",appId:"1:264229206415:web:b6265d273f9f98c6da33fa",measurementId:"G-4S8V176MJ1"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore(); const auth=firebase.auth();
+function sair(){localStorage.removeItem('afocing_logado');auth.signOut().finally(()=>{window.location.href='login-admin.html';});}
+let todos=[], filtroAtual='todos', enviados=new Set(), selecionados=new Set();
+
+const modelos={
+ cobranca:"Olá {nome}, aqui é a AFOCING Connectivity Angola. O teu plano de internet ({plano}) venceu dia {vencimento}. O valor para renovar é {valor} Kz. Queres renovar agora para não ficares sem internet? Obrigado.",
+ avencer:"Olá {nome}, aqui é a AFOCING Connectivity Angola. Só para avisar que o teu plano ({plano}) vence dia {vencimento}. O valor da renovação é {valor} Kz. Podes pagar já para continuar sem interrupção. Obrigado.",
+ aviso:"Olá {nome}, aqui é a AFOCING Connectivity Angola. Temos um aviso para ti: ",
+ livre:"Olá {nome}, aqui é a AFOCING Connectivity Angola. "
+};
+function usarModelo(){document.getElementById('mensagem').value=modelos[document.getElementById('modelo').value];}
+function inserir(v){let t=document.getElementById('mensagem');t.value+=v;t.focus();}
+usarModelo();
+
+function parseData(d){if(!d)return null;if(d.seconds)return new Date(d.seconds*1000);return new Date(d+'T12:00:00');}
+function calcVencimento(data){let d=parseData(data);if(!d)return null;let v=new Date(d);v.setDate(v.getDate()+30);return v;}
+function diasRestantes(venc){if(!venc)return 999;let h=new Date();h.setHours(0,0,0,0);return Math.ceil((venc-h)/86400000);}
+function getStatus(c){let venc=calcVencimento(c.data);let dias=diasRestantes(venc);
+ if(dias<0)return{tipo:'vencido',texto:'❌ VENCIDO há '+Math.abs(dias)+' dias',cor:'bg-vermelho',classe:'vencido',dias:dias,venc:venc};
+ if(dias<=5)return{tipo:'avencer',texto:'⚠️ VENCE EM '+dias+' DIAS',cor:'bg-laranja',classe:'avencer',dias:dias,venc:venc};
+ return{tipo:'ativo',texto:'✅ ATIVO - faltam '+dias+' dias',cor:'bg-verde',classe:'ativo',dias:dias,venc:venc};}
+function telefoneLimpo(c){let tel=(c.telefone||c.tel||'').replace(/\D/g,'');tel=tel.replace(/^244/,'').replace(/^0+/,'');return tel;}
+
+async function carregar(){
+ try{
+  let snap=await db.collection('contratos').get(); todos=[];
+  snap.forEach(doc=>{let c=doc.data();c._id=doc.id;if((c.estado||'').toUpperCase()==='RENOVADO')return;todos.push(c);});
+  todos.sort((a,b)=>getStatus(a).dias-getStatus(b).dias);
+  selecionados=new Set(todos.filter(c=>telefoneLimpo(c)).map(c=>c._id));
+  mostrar();
+ }catch(e){document.getElementById('lista').innerHTML='<p style="color:#dc2626"><b>Erro:</b> '+e.message+'</p>';}
+}
+function setFiltro(f,btn){filtroAtual=f;document.querySelectorAll('.filtros button').forEach(b=>b.classList.remove('ativo'));btn.classList.add('ativo');mostrar();}
+function filtrados(){return todos.filter(c=>filtroAtual==='todos'||getStatus(c).tipo===filtroAtual);}
+function marcarTodos(marcar){filtrados().forEach(c=>{if(!telefoneLimpo(c))return;if(marcar)selecionados.add(c._id);else selecionados.delete(c._id);});mostrar();}
+function alternar(id,el){if(el.checked)selecionados.add(id);else selecionados.delete(id);atualizarProgresso();}
+function mostrar(){
+ let lista=filtrados();
+ document.getElementById('total').innerText='('+lista.length+' contratos)';
+ if(lista.length===0){document.getElementById('lista').innerHTML='<p>Nenhum cliente neste filtro.</p>';return;}
+ document.getElementById('lista').innerHTML=lista.map(c=>{
+  let s=getStatus(c);let tel=telefoneLimpo(c);
+  let vencTxt=s.venc?s.venc.toLocaleDateString('pt-PT'):'-';
+  return `<div class="cliente ${s.classe} ${enviados.has(c._id)?'enviado':''}">
+   <input type="checkbox" ${selecionados.has(c._id)?'checked':''} ${tel?'':'disabled'} onchange="alternar('${c._id}',this)">
+   <div class="info"><b>Ficha ${c.ficha||'-'} - ${c.cliente||c.nome||'-'}</b> ${enviados.has(c._id)?'<span class="badge bg-cinza">✅ ENVIADO</span>':''}
+   <small>📱 ${tel?'+244 '+tel:'⚠️ SEM TELEFONE'} | 📦 ${c.servico||c.plano||'-'} | 💰 ${Number(c.valor||0).toLocaleString('pt-AO')} Kz</small>
+   <small>Vence: <b>${vencTxt}</b> <span class="badge ${s.cor}">${s.texto}</span></small></div>
+   ${tel?`<button class="btn-wpp" onclick="enviarPara('${c._id}')">💬 ENVIAR</button>`:''}
+  </div>`;
+ }).join('');
+ atualizarProgresso();
+}
+function montarMensagem(c){
+ let s=getStatus(c);
+ let vencTxt=s.venc?s.venc.toLocaleDateString('pt-PT'):'-';
+ return document.getElementById('mensagem').value
+  .replaceAll('{nome}',c.cliente||c.nome||'')
+  .replaceAll('{valor}',Number(c.valor||0).toLocaleString('pt-AO'))
+  .replaceAll('{vencimento}',vencTxt)
+  .replaceAll('{plano}',c.servico||c.plano||'')
+  .replaceAll('{ficha}',c.ficha||'');
+}
+function enviarPara(id){
+ let c=todos.find(x=>x._id===id); if(!c)return;
+ let tel=telefoneLimpo(c); if(!tel){alert('Este cliente não tem telefone guardado.');return;}
+ if(!document.getElementById('mensagem').value.trim()){alert('Escreve a mensagem primeiro.');return;}
+ window.open('https://wa.me/244'+tel+'?text='+encodeURIComponent(montarMensagem(c)),'_blank');
+ enviados.add(id);
+ setTimeout(mostrar,500);
+}
+function enviarProximo(){
+ let fila=filtrados().filter(c=>selecionados.has(c._id)&&telefoneLimpo(c)&&!enviados.has(c._id));
+ if(fila.length===0){alert('✅ Já enviaste para todos os selecionados neste filtro.');return;}
+ enviarPara(fila[0]._id);
+}
+function atualizarProgresso(){
+ let fila=filtrados().filter(c=>selecionados.has(c._id)&&telefoneLimpo(c));
+ let feitos=fila.filter(c=>enviados.has(c._id)).length;
+ document.getElementById('progresso').innerText=fila.length?('Enviados: '+feitos+' de '+fila.length):'Nenhum selecionado com telefone.';
+}
+auth.onAuthStateChanged(function(user){if(user){carregar();}else{window.location.href='login-admin.html';}});
+</script>
+</body>
+</html>
