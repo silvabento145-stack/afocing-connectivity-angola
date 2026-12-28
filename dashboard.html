@@ -63,6 +63,7 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 <a href="contratos.html">📄 <span>Contratos</span></a>
 <a href="gestao.html">📅 <span>Gestão / Vencimentos</span></a>
 <a href="mensagens.html">📢 <span>Mensagens</span></a>
+<a href="relatorio.html">🧾 <span>Relatório Mensal</span></a>
 <a href="planos.html">📦 <span>Planos</span></a>
 <a href="novo-cliente.html">➕ <span>Novo Cliente</span></a>
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
@@ -73,7 +74,6 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 </div>
 <div class="main">
 <div class="top"><div><h1>📋 Controlo de Contratos - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span> | Hoje: <b id="hoje"></b></p></div><div class="badge">DONO</div></div>
-
 <div class="alerta" id="alertaVenc">
 <h3>⚠️ ATENÇÃO - Tens clientes a vencer!</h3>
 <p id="textoAlerta"></p>
@@ -82,7 +82,6 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 <div class="alerta-ok" id="alertaOk">
 <h3>✅ Tudo em dia! Nenhum cliente a vencer nos próximos 5 dias.</h3>
 </div>
-
 <div class="boxes">
 <div class="box"><b id="totalClientes">...</b><p>CLIENTES / INSTALAÇÕES</p></div>
 <div class="box"><b id="totalContratos">...</b><p>CONTRATOS</p></div>
@@ -93,7 +92,6 @@ body{background:#eef2ff;display:flex;height:100vh;overflow:hidden}
 <div class="box verde"><b id="totalFunc">...</b><p>FUNCIONÁRIOS</p></div>
 <div class="box"><b id="totalReceber">...</b><p>💰 A RECEBER ESTE MÊS</p></div>
 </div>
-
 <div class="card"><h3>Painel do Dono</h3><p style="font-size:13px">Logado: <b id="emailDono"></b></p><div class="botoes-dono"><button class="btn-quad laranja" onclick="window.location.href='gestao.html'"><span class="icone">📅</span>IR PARA GESTÃO / VENCIMENTOS</button><button class="btn-quad verde" onclick="window.location.href='criar-contrato.html'"><span class="icone">📝</span>CRIAR NOVO CONTRATO</button><button class="btn-quad whatsapp" onclick="window.location.href='mensagens.html'"><span class="icone">📢</span>MENSAGENS WHATSAPP</button><button class="btn-quad azul" onclick="window.location.href='config.html'"><span class="icone">⚙️</span>IR PARA CONFIGURAÇÕES</button></div></div>
 <div class="card"><h3>Contratos Recentes - Com Vencimento</h3><div id="listaContratosDash"><p style="font-size:13px">A verificar login...</p></div></div>
 </div>
@@ -110,7 +108,6 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 document.getElementById('hoje').innerText = new Date().toLocaleDateString('pt-PT');
-
 function escapar(t){
   return String(t ?? '').replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -127,7 +124,6 @@ async function sair(event){
 function parseData(d){ if(!d) return null; if(d.seconds) return new Date(d.seconds*1000); return new Date(d+'T12:00:00'); }
 function calcVencimento(data){ let d=parseData(data); if(!d) return null; let v=new Date(d); v.setDate(v.getDate()+30); return v; }
 function diasRestantes(venc){ if(!venc) return 999; let h=new Date(); h.setHours(0,0,0,0); return Math.ceil((venc-h)/(1000*60*60*24)); }
-
 async function carregar(){
   try{
     let conAll = await db.collection('contratos').get();
@@ -179,7 +175,6 @@ async function carregar(){
     document.getElementById('listaContratosDash').innerHTML = '<p style="font-size:13px;color:red">Erro: '+escapar(e.message)+'</p>';
   }
 }
-
 let jaCarregou = false;
 firebase.auth().onAuthStateChanged(function(user){
   if(user){
