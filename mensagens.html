@@ -44,6 +44,7 @@ textarea{min-height:120px;resize:vertical}
 .bg-verde{background:#16a34a}.bg-laranja{background:#f97316}.bg-vermelho{background:#dc2626}.bg-cinza{background:#64748b}.bg-azul{background:#1a237e}
 .btn-wpp{background:#25D366;color:white;border:0;padding:9px 14px;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
 .btn-grande{width:100%;background:#25D366;color:white;border:0;padding:15px;border-radius:12px;font-weight:800;cursor:pointer;font-size:15px;margin-top:14px}
+.btn-guardar{width:100%;background:#1a237e;color:white;border:0;padding:13px;border-radius:12px;font-weight:800;cursor:pointer;font-size:14px;margin-top:10px}
 .progresso{font-weight:800;color:#1a237e;margin-top:10px;text-align:center}
 @media(max-width:800px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}}
 </style>
@@ -66,10 +67,10 @@ textarea{min-height:120px;resize:vertical}
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>📢 Mensagens WhatsApp</h1><p>Uma mensagem por instalação, cada uma no seu vencimento. Nomes iguais ficam juntos.</p></div><div class="badge bg-verde">DONO</div></div>
+<div class="top"><div><h1>📢 Mensagens WhatsApp</h1><p>Modelos gravados na base de dados. Uma mensagem por instalação, nomes iguais juntos.</p></div><div class="badge bg-verde">DONO</div></div>
 
 <div class="card">
-<h3>✍️ 1. Escolhe o modelo e escreve a mensagem</h3>
+<h3>✍️ 1. Escolhe o modelo, edita e guarda</h3>
 <label>Modelo pronto</label>
 <select id="modelo" onchange="usarModelo()">
 <option value="cobranca">💰 Cobrança - plano vencido</option>
@@ -83,6 +84,8 @@ textarea{min-height:120px;resize:vertical}
 <b onclick="inserir('{nome}')">{nome}</b> <b onclick="inserir('{ficha}')">{ficha}</b>
 <b onclick="inserir('{morador}')">{morador}</b> <b onclick="inserir('{valor}')">{valor}</b>
 <b onclick="inserir('{vencimento}')">{vencimento}</b> <b onclick="inserir('{plano}')">{plano}</b></p>
+<button class="btn-guardar" onclick="guardarModelo()">💾 GUARDAR ESTE MODELO NA BASE DE DADOS</button>
+<p id="estadoModelo" style="font-size:12px;color:#555;text-align:center;margin-top:6px"></p>
 </div>
 
 <div class="card">
@@ -109,15 +112,44 @@ const db=firebase.firestore();
 async function sair(event){if(event)event.preventDefault();try{await firebase.auth().signOut();}catch(e){}localStorage.removeItem('afocing_logado');window.location.href='login-admin.html';}
 let instalacoes=[], filtroAtual='todos', enviados=new Set(), selecionados=new Set();
 
-const modelos={
+// Modelos de exemplo, só para a primeira vez. Depois manda a base de dados.
+let modelos={
  cobranca:"Olá {nome}, aqui é a AFOCING Connectivity Angola.\n\nA tua instalação Ficha {ficha} ({morador}), plano {plano}, venceu dia {vencimento}.\nValor a pagar: {valor} Kz.\n\nQueres renovar agora para não ficares sem internet? Obrigado.",
  avencer:"Olá {nome}, aqui é a AFOCING Connectivity Angola. Só para avisar:\n\nA tua instalação Ficha {ficha} ({morador}), plano {plano}, vence dia {vencimento}.\nValor da renovação: {valor} Kz.\n\nPodes pagar já para continuar sem interrupção. Obrigado.",
  aviso:"Olá {nome}, aqui é a AFOCING Connectivity Angola. Temos um aviso para ti: ",
  livre:"Olá {nome}, aqui é a AFOCING Connectivity Angola. "
 };
-function usarModelo(){document.getElementById('mensagem').value=modelos[document.getElementById('modelo').value];}
+function usarModelo(){document.getElementById('mensagem').value=modelos[document.getElementById('modelo').value]||'';}
 function inserir(v){let t=document.getElementById('mensagem');t.value+=v;t.focus();}
-usarModelo();
+
+async function carregarModelos(){
+ try{
+  let doc=await db.collection('config').doc('mensagens').get();
+  if(doc.exists){
+   let d=doc.data();
+   ['cobranca','avencer','aviso','livre'].forEach(function(k){if(d[k])modelos[k]=d[k];});
+   document.getElementById('estadoModelo').innerText='✅ Modelos carregados da base de dados.';
+  } else {
+   await db.collection('config').doc('mensagens').set(modelos);
+   document.getElementById('estadoModelo').innerText='✅ Modelos gravados na base de dados pela primeira vez.';
+  }
+ }catch(e){
+  document.getElementById('estadoModelo').innerText='⚠️ Não consegui ler da base de dados: '+e.message;
+ }
+ usarModelo();
+}
+async function guardarModelo(){
+ let chave=document.getElementById('modelo').value;
+ let texto=document.getElementById('mensagem').value;
+ if(!texto.trim()){alert('A mensagem está vazia.');return;}
+ try{
+  let dados={}; dados[chave]=texto; dados.atualizadoEm=Date.now();
+  await db.collection('config').doc('mensagens').set(dados,{merge:true});
+  modelos[chave]=texto;
+  document.getElementById('estadoModelo').innerText='✅ Modelo guardado na base de dados às '+new Date().toLocaleTimeString('pt-PT');
+  alert('✅ Modelo guardado! Quando voltares a esta página, já vem este texto.');
+ }catch(e){alert('Erro ao guardar: '+e.message);}
+}
 
 function parseData(d){if(!d)return null;if(d.seconds)return new Date(d.seconds*1000);return new Date(d+'T12:00:00');}
 function calcVencimento(data){let d=parseData(data);if(!d)return null;let v=new Date(d);v.setDate(v.getDate()+30);return v;}
@@ -130,7 +162,6 @@ function telefoneLimpo(t){return (t||'').toString().replace(/\D/g,'').replace(/^
 
 async function carregar(){
  try{
-  // Telefones conhecidos por nome e por BI, para completar contratos sem telefone
   let telPorNome={}, telPorBi={};
   function registarTel(nome,bi,tel){
    tel=telefoneLimpo(tel); if(!tel)return;
@@ -141,15 +172,13 @@ async function carregar(){
   snapCli.forEach(function(doc){let c=doc.data();registarTel(c.nome,c.bi,c.telefone||c.tel);});
   let snap=await db.collection('contratos').get(); let contratos=[];
   snap.forEach(function(doc){let c=doc.data();c._id=doc.id;if((c.estado||'').toUpperCase()==='RENOVADO')return;contratos.push(c);registarTel(c.cliente||c.nome,c.bi,c.telefone||c.tel);});
-  // Uma linha por instalação, mesmo sendo a mesma pessoa
   instalacoes=contratos.map(function(c){
    let tel=telefoneLimpo(c.telefone||c.tel)
      || telPorBi[(c.bi||'').toString().trim().toUpperCase()]
      || telPorNome[(c.cliente||c.nome||'').trim().toLowerCase()] || '';
    return {id:c._id,contrato:c,nome:c.cliente||c.nome||'-',telefone:tel,status:statusContrato(c)};
   });
-  // Nomes iguais ficam juntos: ordena pelo vencimento mais urgente da pessoa,
-  // depois pelo nome, e dentro do mesmo nome pelo vencimento
+  // Nomes iguais ficam juntos
   let urgentePorNome={};
   instalacoes.forEach(function(p){
    let n=p.nome.trim().toLowerCase();
@@ -223,7 +252,7 @@ function atualizarProgresso(){
 }
 let jaCarregou=false;
 firebase.auth().onAuthStateChanged(function(user){
- if(user){ if(!jaCarregou){jaCarregou=true;carregar();} }
+ if(user){ if(!jaCarregou){jaCarregou=true;carregarModelos();carregar();} }
  else{ window.location.href='login-admin.html'; }
 });
 </script>
