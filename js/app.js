@@ -23,18 +23,17 @@ body{background:#eef2ff;display:flex;min-height:100vh}
 label{font-size:13px;font-weight:700;color:#1a237e;display:block;margin-top:12px;margin-bottom:4px}
 input{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;font-size:14px;outline:none}
 .btn{width:100%;background:#1a237e;color:white;border:0;padding:13px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:12px}
+.btn:disabled{opacity:.6;cursor:not-allowed}
 .btn-laranja{background:#ff6d00}
 .btn-vermelho{background:#dc2626;color:white;border:0;padding:8px 14px;border-radius:8px;font-weight:800;cursor:pointer}
 .box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .msg{padding:12px;border-radius:10px;font-size:13px;font-weight:700;margin-top:12px;display:none;text-align:center}
 .msg.sucesso{background:#dcfce7;color:#166534;display:block}
 .msg.erro{background:#fee2e2;color:#991b1b;display:block}
-.hidden{display:none}
 @media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}}
 </style>
 </head>
 <body>
-<script>if(localStorage.getItem('afocing_logado')!=='sim'){window.location.href='login-admin.html';}</script>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
@@ -46,29 +45,31 @@ input{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;font-size
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
 <a href="funcionarios.html">👤 <span>Funcionários</span></a>
 <a href="config.html" class="ativo">⚙️ <span>Configurações</span></a>
-<a href="#" onclick="sair()">🚪 <span>Sair</span></a>
+<a href="#" onclick="sair(event)">🚪 <span>Sair</span></a>
 </div>
 </div>
+
 <div class="main">
-<div class="top"><div><h1>⚙️ Configurações - AFOCING</h1><p>Logado: <span id="emailTop"></span></p></div></div>
+<div class="top"><div><h1>⚙️ Configurações - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div></div>
 
 <div class="card">
 <h3>🔐 Trocar Minha Senha (Dono)</h3>
-<label>Nova Senha</label><input id="novaSenhaDono" type="password" placeholder="Nova senha">
+<label>Nova Senha</label>
+<input id="novaSenhaDono" type="password" placeholder="Nova senha" autocomplete="new-password">
 <div id="msgSenha" class="msg"></div>
-<button class="btn btn-laranja" onclick="trocarSenhaDono()">TROCAR MINHA SENHA</button>
-<p style="font-size:12px;color:#666;margin-top:8px">A senha fica guardada no Supabase, não no telemóvel. Depois usa a nova senha no login.</p>
+<button class="btn btn-laranja" id="btnSenha" onclick="trocarSenhaDono()">TROCAR MINHA SENHA</button>
+<p style="font-size:12px;color:#666;margin-top:8px">A senha fica guardada no Supabase. Depois usa a nova senha no login.</p>
 </div>
 
 <div class="card">
 <h3>👷 Funcionários Cadastrados</h3>
-<p style="font-size:12px;color:#666">Estes são os funcionários da tabela. Para ele fazer login, cria também o email dele em: Supabase &gt; Authentication &gt; Users.</p>
+<p style="font-size:12px;color:#666">Para o funcionário fazer login, cria também o email dele em: Supabase &gt; Authentication &gt; Users.</p>
 <label>Nome do Funcionário</label><input id="novoNomeFunc" placeholder="Ex: Pedro Manuel">
 <label>Email do Funcionário</label><input id="novoEmailFunc" type="email" placeholder="Ex: pedro@gmail.com">
 <label>Telefone</label><input id="novoTelFunc" placeholder="Ex: 923 000 000">
 <div id="msgFunc" class="msg"></div>
-<button class="btn" onclick="criarFuncionario()">➕ ADICIONAR FUNCIONÁRIO</button>
-<div id="listaFunc" style="margin-top:14px"><p>A carregar...</p></div>
+<button class="btn" id="btnFunc" onclick="criarFuncionario()">➕ ADICIONAR FUNCIONÁRIO</button>
+<div id="listaFunc" style="margin-top:14px"><p>A verificar login...</p></div>
 </div>
 </div>
 
@@ -78,44 +79,156 @@ const SUPABASE_URL = "https://afocing-proxy.vercel.app/api";
 const SUPABASE_KEY = "sb_publishable_No-xPi-EnlOFHXvtNZxvXg_JOiTgn0-";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // ======================================================
-let email = localStorage.getItem('afocing_user') || '';
-document.getElementById('emailTop').innerText = email;
-function sair(){ localStorage.removeItem('afocing_logado'); localStorage.removeItem('afocing_token'); window.location.href='login-admin.html'; }
+
+let usuarioAtual = null;
+
+function escapar(texto){
+  return String(texto ?? '').replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+async function verificarLogin(){
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if(error || !data.session){
+    localStorage.removeItem('afocing_logado');
+    localStorage.removeItem('afocing_user');
+    localStorage.removeItem('afocing_token');
+    window.location.href = 'login-admin.html';
+    return false;
+  }
+
+  usuarioAtual = data.session.user;
+  document.getElementById('emailTop').innerText = usuarioAtual.email || '';
+  localStorage.setItem('afocing_logado', 'sim');
+  localStorage.setItem('afocing_user', usuarioAtual.email || '');
+  return true;
+}
+
+async function sair(event){
+  if(event) event.preventDefault();
+  await supabaseClient.auth.signOut();
+  localStorage.removeItem('afocing_logado');
+  localStorage.removeItem('afocing_user');
+  localStorage.removeItem('afocing_token');
+  window.location.href = 'login-admin.html';
+}
 
 async function trocarSenhaDono(){
-  let nova = document.getElementById('novaSenhaDono').value.trim();
-  let msg = document.getElementById('msgSenha');
-  if(!nova || nova.length < 6){ msg.className='msg erro'; msg.innerText='⚠️ Senha tem que ter no mínimo 6 letras!'; return; }
-  let {error} = await supabaseClient.auth.updateUser({ password: nova });
-  if(error){ msg.className='msg erro'; msg.innerText='❌ Erro: '+error.message+' - Faz login de novo e tenta.'; return; }
-  msg.className='msg sucesso'; msg.innerText='✅ Senha trocada! Usa a nova senha no próximo login.';
-  document.getElementById('novaSenhaDono').value='';
+  const nova = document.getElementById('novaSenhaDono').value.trim();
+  const msg = document.getElementById('msgSenha');
+  const btn = document.getElementById('btnSenha');
+
+  if(nova.length < 6){
+    msg.className = 'msg erro';
+    msg.innerText = '⚠️ Senha tem que ter no mínimo 6 letras!';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = 'A TROCAR...';
+
+  const { error } = await supabaseClient.auth.updateUser({ password: nova });
+
+  btn.disabled = false;
+  btn.innerText = 'TROCAR MINHA SENHA';
+
+  if(error){
+    msg.className = 'msg erro';
+    msg.innerText = '❌ Erro: ' + error.message + ' - Faz login de novo e tenta.';
+    return;
+  }
+
+  msg.className = 'msg sucesso';
+  msg.innerText = '✅ Senha trocada! Usa a nova senha no próximo login.';
+  document.getElementById('novaSenhaDono').value = '';
 }
 
 async function criarFuncionario(){
-  let nome = document.getElementById('novoNomeFunc').value.trim();
-  let emailF = document.getElementById('novoEmailFunc').value.trim().toLowerCase();
-  let tel = document.getElementById('novoTelFunc').value.trim();
-  let msg = document.getElementById('msgFunc');
-  if(!nome || !emailF){ msg.className='msg erro'; msg.innerText='⚠️ Preenche nome e email!'; return; }
-  let {error} = await supabaseClient.from('funcionarios').insert([{nome:nome, email:emailF, tel:tel, cargo:'Funcionário'}]);
-  if(error){ msg.className='msg erro'; msg.innerText='❌ Erro: '+error.message; return; }
-  msg.className='msg sucesso'; msg.innerText='✅ Funcionário adicionado! Agora cria o login dele no Supabase > Authentication > Users com este email e uma senha.';
-  document.getElementById('novoNomeFunc').value=''; document.getElementById('novoEmailFunc').value=''; document.getElementById('novoTelFunc').value='';
+  const nome = document.getElementById('novoNomeFunc').value.trim();
+  const emailF = document.getElementById('novoEmailFunc').value.trim().toLowerCase();
+  const tel = document.getElementById('novoTelFunc').value.trim();
+  const msg = document.getElementById('msgFunc');
+  const btn = document.getElementById('btnFunc');
+
+  if(!nome || !emailF){
+    msg.className = 'msg erro';
+    msg.innerText = '⚠️ Preenche nome e email!';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = 'A ADICIONAR...';
+
+  const { error } = await supabaseClient
+    .from('funcionarios')
+    .insert([{ nome: nome, email: emailF, tel: tel, cargo: 'Funcionário' }]);
+
+  btn.disabled = false;
+  btn.innerText = '➕ ADICIONAR FUNCIONÁRIO';
+
+  if(error){
+    msg.className = 'msg erro';
+    msg.innerText = '❌ Erro: ' + error.message;
+    return;
+  }
+
+  msg.className = 'msg sucesso';
+  msg.innerText = '✅ Funcionário adicionado! Agora cria o login dele no Supabase > Authentication > Users com este email e uma senha.';
+  document.getElementById('novoNomeFunc').value = '';
+  document.getElementById('novoEmailFunc').value = '';
+  document.getElementById('novoTelFunc').value = '';
   mostrarFuncionarios();
 }
 
 async function mostrarFuncionarios(){
-  let {data, error} = await supabaseClient.from('funcionarios').select('*').order('id',{ascending:false});
-  if(error){ document.getElementById('listaFunc').innerHTML='<p style="color:red;font-size:13px">Erro: '+error.message+'</p>'; return; }
-  if(!data.length){ document.getElementById('listaFunc').innerHTML='<p>Nenhum funcionário ainda.</p>'; return; }
-  document.getElementById('listaFunc').innerHTML = data.map(x=>'<div class="box"><span><b>'+x.nome+'</b><br><small>'+(x.email||x.tel||'-')+'</small></span><button class="btn-vermelho" onclick="apagarFunc('+x.id+')">Apagar</button></div>').join('');
+  const lista = document.getElementById('listaFunc');
+  lista.innerHTML = '<p>A carregar...</p>';
+
+  const { data, error } = await supabaseClient
+    .from('funcionarios')
+    .select('*')
+    .order('id', { ascending: false });
+
+  if(error){
+    lista.innerHTML = '<p style="color:red;font-size:13px">Erro: ' + escapar(error.message) + '</p>';
+    return;
+  }
+
+  if(!data || !data.length){
+    lista.innerHTML = '<p>Nenhum funcionário ainda.</p>';
+    return;
+  }
+
+  lista.innerHTML = data.map(function(x){
+    return '<div class="box"><span><b>' + escapar(x.nome) + '</b><br><small>' +
+      escapar(x.email || x.tel || '-') +
+      '</small></span><button class="btn-vermelho" onclick="apagarFunc(' + Number(x.id) + ')">Apagar</button></div>';
+  }).join('');
 }
 
-async function apagarFunc(id){ if(!confirm('Apagar este funcionário?')) return; await supabaseClient.from('funcionarios').delete().eq('id', id); mostrarFuncionarios(); }
+async function apagarFunc(id){
+  if(!confirm('Apagar este funcionário?')) return;
 
-mostrarFuncionarios();
+  const { error } = await supabaseClient
+    .from('funcionarios')
+    .delete()
+    .eq('id', id);
+
+  if(error){
+    alert('Erro ao apagar: ' + error.message);
+    return;
+  }
+
+  mostrarFuncionarios();
+}
+
+// Só carrega os dados depois de confirmar a sessão verdadeira
+(async function iniciar(){
+  const logado = await verificarLogin();
+  if(logado) mostrarFuncionarios();
+})();
 </script>
 </body>
 </html>
-Substitua
