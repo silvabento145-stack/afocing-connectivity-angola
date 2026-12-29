@@ -32,10 +32,32 @@ body{background:#eef2ff;display:flex;min-height:100vh}
 .cx.laranja b{color:#f97316}
 .card{background:white;border-radius:14px;padding:20px;margin-top:14px}
 .card h3{color:#1a237e;font-size:15px;margin-bottom:10px}
+.btn{background:#16a34a;color:white;border:0;padding:12px 18px;border-radius:10px;font-weight:800;cursor:pointer;margin-bottom:12px}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{border:1px solid #e2e8f0;padding:7px;text-align:left}
 th{background:#e8eaf6;color:#1a237e}
 td.num,th.num{text-align:right}
+tr.total td{font-weight:800;background:#e8eaf6}
+.cabecalho-print{display:none;text-align:center;color:#111}
+.cabecalho-print img{width:58px;height:58px;object-fit:contain}
+.cabecalho-print h2{font-size:20px;font-weight:800}
+.cabecalho-print .sub{font-size:10px;font-weight:700}
+.cabecalho-print .empresa{font-size:10.5px;font-weight:700;line-height:1.45;margin-top:5px;text-transform:uppercase}
+.cabecalho-print .linha-preta{border-bottom:2px solid #111;margin-top:5px}
+.cabecalho-print .titulo{font-size:14px;font-weight:800;color:#1a237e;margin:12px 0 8px}
+.assinatura{display:none;margin-top:60px;grid-template-columns:1fr 1fr;gap:50px;font-size:11px;color:#111}
+.assinatura .lin{border-bottom:1px solid #111;height:18px;margin-bottom:4px}
+@page{size:A4;margin:0}
+@media print{
+body{background:white;display:block}
+.sidebar,.top,.btn{display:none!important}
+.main{padding:14mm}
+.grid{grid-template-columns:1fr 1fr 1fr}
+.cx{border:1px solid #cbd5e1}
+.card{padding:0;margin-top:12px}
+.cabecalho-print{display:block}
+.assinatura{display:grid}
+}
 @media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}}
 </style>
 </head>
@@ -60,6 +82,12 @@ td.num,th.num{text-align:right}
 </div>
 <div class="main">
 <div class="top"><div><h1>📊 Dashboard - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
+<div class="cabecalho-print">
+<img src="logo-afoncing.png"><h2>AFOCING</h2><div class="sub">EXPORT - IMPORT</div>
+<div class="empresa">AFOCING CONNECTIVITY ANGOLA<br>PRESTAÇÃO DE SERVIÇOS, COMÉRCIO GERAL, IMPORTAÇÃO E EXPORTAÇÃO, MARKETING, TELECOMUNICAÇÕES, TRANSPORTE, CONSTRUÇÃO CIVIL E OBRAS PÚBLICAS - NIF: 5002061406 - CONTACTOS +244 926243026 - E-MAIL: afocing.geral@gmail.com</div>
+<div class="linha-preta"></div>
+<div class="titulo">LISTA DE CLIENTES ATUAIS - <span id="dataPrint"></span></div>
+</div>
 <div class="grid">
 <div class="cx"><b id="nClientes">-</b><p>CLIENTES / INSTALAÇÕES ATUAIS</p></div>
 <div class="cx verde"><b id="totalPago">-</b><p>PAGO (ATUAL)</p></div>
@@ -69,8 +97,10 @@ td.num,th.num{text-align:right}
 <div class="cx laranja"><b id="nAvencer">-</b><p>A VENCER EM 5 DIAS</p></div>
 </div>
 <div class="card">
-<h3>Últimos contratos</h3>
+<h3>Lista de clientes atuais</h3>
+<button class="btn" onclick="window.print()">🖨️ IMPRIMIR LISTA / GUARDAR PDF</button>
 <div id="lista"><p style="font-size:13px">A carregar...</p></div>
+<div class="assinatura"><div><div class="lin"></div><b>ELABORADO POR</b></div><div><div class="lin"></div><b>A DIREÇÃO</b><div>AFOCING CONNECTIVITY ANGOLA</div></div></div>
 </div>
 </div>
 <script>
@@ -111,17 +141,15 @@ async function carregar(){
   document.getElementById('totalMensal').innerText=fmt(total)+' Kz';
   document.getElementById('nVencidos').innerText=vencidos.length;
   document.getElementById('nAvencer').innerText=avencer.length;
-  todos.sort(function(a,b){
-    let da=parseData(a.data), dbb=parseData(b.data);
-    return (dbb?dbb.getTime():0)-(da?da.getTime():0);
-  });
-  let ultimos=todos.slice(0,10);
-  let html='<table><tr><th>Ficha</th><th>Cliente</th><th>Plano</th><th>Data</th><th>Estado</th><th class="num">Valor (Kz)</th></tr>';
-  ultimos.forEach(function(c){
+  document.getElementById('dataPrint').innerText=new Date().toLocaleDateString('pt-PT');
+  atuais.sort(function(a,b){ return Number(a.ficha||0)-Number(b.ficha||0); });
+  let html='<table><tr><th>Ficha</th><th>Cliente</th><th>Telefone</th><th>Plano</th><th>Data</th><th>Vence</th><th>Estado</th><th class="num">Valor (Kz)</th></tr>';
+  atuais.forEach(function(c){
     let d=parseData(c.data);
-    html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+(d?d.toLocaleDateString('pt-PT'):'-')+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
+    let v=vencimento(c);
+    html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.telefone||c.tel||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+(d?d.toLocaleDateString('pt-PT'):'-')+'</td><td>'+(v?v.toLocaleDateString('pt-PT'):'-')+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
   });
-  html+='</table>';
+  html+='<tr class="total"><td colspan="7">TOTAL MENSAL ATUAL ('+atuais.length+' instalações)</td><td class="num">'+fmt(total)+' Kz</td></tr></table>';
   document.getElementById('lista').innerHTML=html;
 }
 let ja=false;
