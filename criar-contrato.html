@@ -30,11 +30,13 @@ input:focus,select:focus,textarea:focus{background:#eef2ff;box-shadow:0 0 0 2px 
 input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 #editarSelect{background:#fff7ed;box-shadow:0 0 0 2px #ff6d00;font-weight:700}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.btn{width:100%;background:#1a237e;color:white;border:none;padding:15px;border-radius:14px;font-weight:800;cursor:pointer;margin-top:14px;box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.35);transition:.15s}
-.btn:hover{transform:translateY(-2px);box-shadow:0 12px 22px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
+.btn{width:100%;background:#1a237e;color:white;border:none;padding:22px 10px;border-radius:14px;font-weight:800;font-size:13px;cursor:pointer;margin-top:14px;box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.35);transition:.15s}
+.btn .icone{font-size:28px;display:block;margin-bottom:8px}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 22px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
 .btn:active{transform:translateY(2px);box-shadow:0 3px 8px rgba(0,0,0,.35)}
 .btn-laranja{background:linear-gradient(180deg,#ff8a2a,#ff6d00)}
 .btn-verde{background:linear-gradient(180deg,#22c55e,#16a34a)}
+.btn-cinzento{background:linear-gradient(180deg,#94a3b8,#64748b)}
 .badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
 .msg{padding:12px;border-radius:10px;font-size:13px;font-weight:700;margin-top:12px;display:none;text-align:center}
 .msg.sucesso{background:#dcfce7;color:#166534;display:block}
@@ -90,7 +92,7 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 <div class="card">
 <label>✏️ Editar contrato existente (ou deixa vazio para criar novo)</label>
 <select id="editarSelect" onchange="carregarParaEditar()"><option value="">-- Criar contrato novo --</option></select>
-<button class="btn" id="btnCancelarEdicao" style="display:none;background:linear-gradient(180deg,#94a3b8,#64748b)" onclick="cancelarEdicao()">❌ CANCELAR EDIÇÃO</button>
+<button class="btn btn-cinzento" id="btnCancelarEdicao" style="display:none" onclick="cancelarEdicao()"><span class="icone">❌</span>CANCELAR EDIÇÃO</button>
 <div class="ficha-top">
 <div><label>📄 Ficha Nº (automático)</label><input id="ficha" type="number" placeholder="A calcular..." readonly></div>
 <div><label>📅 Data do Contrato *</label><input id="data" type="date"></div>
@@ -136,13 +138,13 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 <textarea id="obs" rows="4">A ANTENA, CABOS, POE, E OUTROS SEUS COMPONENTES, SÃO PROPRIEDADE DA EMPRESA E OS SERVIÇOS SÓ SERÃO EXECUTADOS APÓS APRESENTAÇÃO DE PROVA DE PAGAMENTOS A NOSSA ÁREA COMERCIAL. CARO CLIENTE, INFORMAMOS QUE DENTRO DE 72 HORAS, OS TÉCNICOS VIRÃO FAZER A INSTALAÇÃO.</textarea>
 </div>
 <div id="msg" class="msg"></div>
-<button class="btn btn-verde" onclick="verPapel()">📄 VER CONTRATO EM PAPEL</button>
-<button class="btn btn-laranja" id="btnSalvar" onclick="salvarContrato()">✅ CRIAR CONTRATO</button>
-<button class="btn" style="background:linear-gradient(180deg,#94a3b8,#64748b)" onclick="window.location.href='clientes.html'">⬅️ VOLTAR PARA CLIENTES</button>
+<button class="btn btn-verde" onclick="verPapel()"><span class="icone">📄</span>VER CONTRATO EM PAPEL</button>
+<button class="btn btn-laranja" id="btnSalvar" onclick="salvarContrato()"><span class="icone">✅</span><span id="textoSalvar">CRIAR CONTRATO</span></button>
+<button class="btn btn-cinzento" onclick="window.location.href='clientes.html'"><span class="icone">⬅️</span>VOLTAR PARA CLIENTES</button>
 </div>
 <div id="papel"></div>
-<button class="btn btn-verde" id="btnImprimirPapel" style="display:none" onclick="window.print()">🖨️ IMPRIMIR / GUARDAR PDF</button>
-<button class="btn" id="btnFecharPapel" style="display:none;background:linear-gradient(180deg,#94a3b8,#64748b)" onclick="fecharPapel()">❌ FECHAR PRÉ-VISUALIZAÇÃO</button>
+<button class="btn btn-verde" id="btnImprimirPapel" style="display:none" onclick="window.print()"><span class="icone">🖨️</span>IMPRIMIR / GUARDAR PDF</button>
+<button class="btn btn-cinzento" id="btnFecharPapel" style="display:none" onclick="fecharPapel()"><span class="icone">❌</span>FECHAR PRÉ-VISUALIZAÇÃO</button>
 </div>
 <script>
 const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
@@ -247,7 +249,7 @@ function carregarParaEditar(){
   document.getElementById('estado').value = (ct.estado||'PAGO').toUpperCase();
   if(ct.obs) document.getElementById('obs').value = ct.obs;
   document.getElementById('tituloTop').innerText = '✏️ Editar Contrato - Ficha ' + (ct.ficha||'-');
-  document.getElementById('btnSalvar').innerText = '💾 GUARDAR ALTERAÇÕES';
+  document.getElementById('textoSalvar').innerText = 'GUARDAR ALTERAÇÕES';
   document.getElementById('btnCancelarEdicao').style.display = 'block';
   let msg = document.getElementById('msg');
   msg.className = 'msg sucesso';
@@ -259,7 +261,7 @@ function cancelarEdicao(){
   dadosAntigos = null;
   document.getElementById('editarSelect').value = '';
   document.getElementById('tituloTop').innerText = '📝 Criar Contrato';
-  document.getElementById('btnSalvar').innerText = '✅ CRIAR CONTRATO';
+  document.getElementById('textoSalvar').innerText = 'CRIAR CONTRATO';
   document.getElementById('btnCancelarEdicao').style.display = 'none';
   document.getElementById('cliente').value = '';
   document.getElementById('bi').value = '';
