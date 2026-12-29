@@ -37,6 +37,8 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 .btn-laranja{background:linear-gradient(180deg,#ff8a2a,#ff6d00)}
 .btn-verde{background:linear-gradient(180deg,#22c55e,#16a34a)}
 .btn-cinzento{background:linear-gradient(180deg,#94a3b8,#64748b)}
+.botoes-linha{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px}
+.botoes-linha .btn{margin-top:0;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
 .msg{padding:12px;border-radius:10px;font-size:13px;font-weight:700;margin-top:12px;display:none;text-align:center}
 .msg.sucesso{background:#dcfce7;color:#166534;display:block}
@@ -65,7 +67,7 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 #papel .data-final{text-align:center;font-size:11px;margin-top:26px}
 @page{size:A4;margin:0}
 @media print{html,body{margin:0!important;padding:0!important}body{background:white;display:block}.sidebar,.top,.card,#btnImprimirPapel,#btnFecharPapel{display:none!important}.main{padding:0}#papel{display:block!important;margin:0;border-radius:0;padding:14mm 14mm 10mm 14mm}}
-@media(max-width:900px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.duas,.ficha-top{grid-template-columns:1fr}}
+@media(max-width:900px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.duas,.ficha-top{grid-template-columns:1fr}.btn{font-size:11px}.btn .icone{font-size:22px}}
 </style>
 </head>
 <body>
@@ -138,13 +140,17 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 <textarea id="obs" rows="4">A ANTENA, CABOS, POE, E OUTROS SEUS COMPONENTES, SÃO PROPRIEDADE DA EMPRESA E OS SERVIÇOS SÓ SERÃO EXECUTADOS APÓS APRESENTAÇÃO DE PROVA DE PAGAMENTOS A NOSSA ÁREA COMERCIAL. CARO CLIENTE, INFORMAMOS QUE DENTRO DE 72 HORAS, OS TÉCNICOS VIRÃO FAZER A INSTALAÇÃO.</textarea>
 </div>
 <div id="msg" class="msg"></div>
+<div class="botoes-linha">
 <button class="btn btn-verde" onclick="verPapel()"><span class="icone">📄</span>VER CONTRATO EM PAPEL</button>
 <button class="btn btn-laranja" id="btnSalvar" onclick="salvarContrato()"><span class="icone">✅</span><span id="textoSalvar">CRIAR CONTRATO</span></button>
 <button class="btn btn-cinzento" onclick="window.location.href='clientes.html'"><span class="icone">⬅️</span>VOLTAR PARA CLIENTES</button>
 </div>
+</div>
 <div id="papel"></div>
+<div class="botoes-linha">
 <button class="btn btn-verde" id="btnImprimirPapel" style="display:none" onclick="window.print()"><span class="icone">🖨️</span>IMPRIMIR / GUARDAR PDF</button>
 <button class="btn btn-cinzento" id="btnFecharPapel" style="display:none" onclick="fecharPapel()"><span class="icone">❌</span>FECHAR PRÉ-VISUALIZAÇÃO</button>
+</div>
 </div>
 <script>
 const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
@@ -316,8 +322,8 @@ function verPapel(){
   html += '<div class="data-final">Data: ____ / ____ / ________</div>';
   document.getElementById('papel').innerHTML = html;
   document.getElementById('papel').style.display='block';
-  document.getElementById('btnImprimirPapel').style.display='block';
-  document.getElementById('btnFecharPapel').style.display='block';
+  document.getElementById('btnImprimirPapel').style.display='flex';
+  document.getElementById('btnFecharPapel').style.display='flex';
   document.getElementById('papel').scrollIntoView({behavior:'smooth'});
 }
 function fecharPapel(){
