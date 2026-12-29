@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AFOCING - Relatório Mensal</title>
+<title>AFOCING - Dashboard</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -23,51 +23,32 @@ body{background:#eef2ff;display:flex;min-height:100vh}
 .top h1{color:#1a237e;font-size:19px}
 .top p{font-size:12px;color:#555}
 .badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:14px}
+.cx{background:white;border-radius:14px;padding:18px;text-align:center}
+.cx b{font-size:24px;color:#1a237e;display:block}
+.cx p{font-size:11px;font-weight:700;color:#555}
+.cx.verde b{color:#16a34a}
+.cx.vermelho b{color:#dc2626}
+.cx.laranja b{color:#f97316}
 .card{background:white;border-radius:14px;padding:20px;margin-top:14px}
-label{font-size:13px;font-weight:700;color:#1a237e;display:block;margin-bottom:4px}
-input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:14px}
-.btn{width:100%;background:#1a237e;color:white;border:0;padding:13px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:12px}
-.btn-verde{background:#16a34a}
-#folha{background:white;border-radius:12px;padding:22px;margin-top:14px;color:#111}
-#folha .topo{text-align:center}
-#folha .topo img{width:58px;height:58px;object-fit:contain}
-#folha .topo h2{font-size:20px;font-weight:800}
-#folha .topo .sub{font-size:10px;font-weight:700}
-#folha .topo .empresa{font-size:10.5px;font-weight:700;line-height:1.45;margin-top:5px;text-transform:uppercase}
-#folha .linha-preta{border-bottom:2px solid #111;margin-top:5px}
-#folha .titulo{text-align:center;font-size:14px;font-weight:800;color:#1a237e;margin:12px 0 2px}
-#folha .mes{text-align:center;font-size:12px;font-weight:700;margin-bottom:10px;text-transform:uppercase}
-.resumo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0}
-.resumo .cx{border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center}
-.resumo .cx b{font-size:18px;color:#1a237e;display:block}
-.resumo .cx p{font-size:10px;font-weight:700;color:#555}
-.resumo .cx.verde b{color:#16a34a}
-.resumo .cx.vermelho b{color:#dc2626}
-.resumo .cx.laranja b{color:#f97316}
-.sec{background:#1a237e;color:white;text-align:center;font-size:11px;font-weight:800;padding:5px;margin-top:14px}
-table{width:100%;border-collapse:collapse;font-size:11px}
-th,td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left}
+.card h3{color:#1a237e;font-size:15px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid #e2e8f0;padding:7px;text-align:left}
 th{background:#e8eaf6;color:#1a237e}
 td.num,th.num{text-align:right}
-tr.total td{font-weight:800;background:#e8eaf6}
-.assinatura{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:50px;font-size:11px}
-.assinatura .lin{border-bottom:1px solid #111;height:18px;margin-bottom:4px}
-a[href*="netlify"],iframe[src*="netlify"],[class*="netlify"],[id*="netlify"]{display:none!important}
-@page{size:A4;margin:0}
-@media print{body{background:white;display:block}.sidebar,.top,.card,.btn{display:none!important}.main{padding:0}#folha{margin:0;border-radius:0;padding:14mm}a[href*="netlify"],iframe[src*="netlify"],[class*="netlify"],[id*="netlify"]{display:none!important}}
-@media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}.resumo{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.sidebar{width:70px}.sidebar .logo h2,.sidebar .logo p,.menu a span{display:none}.menu a{text-align:center}}
 </style>
 </head>
 <body>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
-<a href="dashboard.html">📊 <span>Dashboard</span></a>
+<a href="dashboard.html" class="ativo">📊 <span>Dashboard</span></a>
 <a href="clientes.html">👥 <span>Clientes</span></a>
 <a href="contratos.html">📄 <span>Contratos</span></a>
 <a href="gestao.html">📅 <span>Gestão / Vencimentos</span></a>
 <a href="mensagens.html">📢 <span>Mensagens</span></a>
-<a href="relatorio.html" class="ativo">🧾 <span>Relatório Mensal</span></a>
+<a href="relatorio.html">🧾 <span>Relatório Mensal</span></a>
 <a href="relatorio-anual.html">📆 <span>Fecho / Abertura do Ano</span></a>
 <a href="planos.html">📦 <span>Planos</span></a>
 <a href="novo-cliente.html">➕ <span>Novo Cliente</span></a>
@@ -78,13 +59,19 @@ a[href*="netlify"],iframe[src*="netlify"],[class*="netlify"],[id*="netlify"]{dis
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>🧾 Relatório Mensal - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
-<div class="card">
-<label>Escolhe o mês do relatório</label>
-<input type="month" id="mes" onchange="gerar()">
-<button class="btn btn-verde" onclick="window.print()">🖨️ IMPRIMIR RELATÓRIO / GUARDAR PDF</button>
+<div class="top"><div><h1>📊 Dashboard - AFOCING</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
+<div class="grid">
+<div class="cx"><b id="nClientes">-</b><p>CLIENTES / INSTALAÇÕES ATUAIS</p></div>
+<div class="cx verde"><b id="totalPago">-</b><p>PAGO (ATUAL)</p></div>
+<div class="cx laranja"><b id="totalPendente">-</b><p>PENDENTE (ATUAL)</p></div>
+<div class="cx"><b id="totalMensal">-</b><p>TOTAL MENSAL ATUAL</p></div>
+<div class="cx vermelho"><b id="nVencidos">-</b><p>VENCIDOS</p></div>
+<div class="cx laranja"><b id="nAvencer">-</b><p>A VENCER EM 5 DIAS</p></div>
 </div>
-<div id="folha"><p style="font-size:13px">A carregar...</p></div>
+<div class="card">
+<h3>Últimos contratos</h3>
+<div id="lista"><p style="font-size:13px">A carregar...</p></div>
+</div>
 </div>
 <script>
 const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
@@ -99,28 +86,14 @@ async function sair(event){
 function escapar(t){ return String(t ?? '').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function fmt(n){ return Number(n||0).toLocaleString('pt-AO'); }
 function parseData(d){ if(!d) return null; if(d.seconds) return new Date(d.seconds*1000); return new Date(d+'T12:00:00'); }
-function fmtData(d){ let x=parseData(d); return x?x.toLocaleDateString('pt-PT'):'-'; }
 function vencimento(c){
   let d=parseData(c.data); if(!d) return null;
   let v=new Date(d); v.setDate(v.getDate()+30); return v;
 }
-let todos=[];
 async function carregar(){
   let snap=await db.collection('contratos').get();
-  todos=[];
+  let todos=[];
   snap.forEach(function(doc){ let c=doc.data(); c._id=doc.id; todos.push(c); });
-  gerar();
-}
-function gerar(){
-  let mesVal=document.getElementById('mes').value;
-  if(!mesVal) return;
-  let ano=Number(mesVal.split('-')[0]);
-  let mes=Number(mesVal.split('-')[1]);
-  let nomeMes=new Date(ano,mes-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
-  let doMes=todos.filter(function(c){
-    let d=parseData(c.data);
-    return d && d.getFullYear()===ano && (d.getMonth()+1)===mes;
-  });
   let atuais=todos.filter(function(c){ return (c.estado||'').toUpperCase()!=='RENOVADO'; });
   let hoje=new Date(); hoje.setHours(0,0,0,0);
   let vencidos=atuais.filter(function(c){ let v=vencimento(c); return v && v<hoje; });
@@ -129,47 +102,28 @@ function gerar(){
     let dias=Math.ceil((v-hoje)/86400000);
     return dias>=0 && dias<=5;
   });
-  let pagoMes=doMes.filter(function(c){ return (c.estado||'').toUpperCase()==='PAGO'; });
-  let pendenteMes=doMes.filter(function(c){ return (c.estado||'').toUpperCase()==='PENDENTE'; });
-  let totalPago=pagoMes.reduce(function(s,c){return s+Number(c.valor||0);},0);
-  let totalPendente=pendenteMes.reduce(function(s,c){return s+Number(c.valor||0);},0);
-  let totalMes=doMes.reduce(function(s,c){return s+Number(c.valor||0);},0);
-  let totalAtual=atuais.reduce(function(s,c){return s+Number(c.valor||0);},0);
-  doMes.sort(function(a,b){ return Number(a.ficha||0)-Number(b.ficha||0); });
-  atuais.sort(function(a,b){ return Number(a.ficha||0)-Number(b.ficha||0); });
-  let html='';
-  html+='<div class="topo"><img src="logo-afoncing.png"><h2>AFOCING</h2><div class="sub">EXPORT - IMPORT</div>';
-  html+='<div class="empresa">AFOCING CONNECTIVITY ANGOLA<br>PRESTAÇÃO DE SERVIÇOS, COMÉRCIO GERAL, IMPORTAÇÃO E EXPORTAÇÃO, MARKETING, TELECOMUNICAÇÕES, TRANSPORTE, CONSTRUÇÃO CIVIL E OBRAS PÚBLICAS - NIF: 5002061406 - CONTACTOS +244 926243026 - E-MAIL: afocing.geral@gmail.com</div>';
-  html+='<div class="linha-preta"></div></div>';
-  html+='<div class="titulo">RELATÓRIO MENSAL</div><div class="mes">'+escapar(nomeMes)+'</div>';
-  html+='<div class="resumo">';
-  html+='<div class="cx"><b>'+doMes.length+'</b><p>CONTRATOS DO MÊS<br>(NOVOS + RENOVAÇÕES)</p></div>';
-  html+='<div class="cx verde"><b>'+fmt(totalPago)+' Kz</b><p>RECEBIDO / PAGO NO MÊS<br>('+pagoMes.length+' contratos)</p></div>';
-  html+='<div class="cx laranja"><b>'+fmt(totalPendente)+' Kz</b><p>PENDENTE NO MÊS<br>('+pendenteMes.length+' contratos)</p></div>';
-  html+='<div class="cx"><b>'+atuais.length+'</b><p>CLIENTES / INSTALAÇÕES<br>ATUAIS</p></div>';
-  html+='<div class="cx vermelho"><b>'+vencidos.length+'</b><p>VENCIDOS HOJE</p></div>';
-  html+='<div class="cx laranja"><b>'+avencer.length+'</b><p>A VENCER EM 5 DIAS</p></div>';
-  html+='</div>';
-  html+='<div class="sec">1. CONTRATOS INICIADOS / RENOVADOS EM '+escapar(nomeMes.toUpperCase())+'</div>';
-  html+='<table><tr><th>Ficha</th><th>Cliente</th><th>Plano</th><th>Data</th><th>Estado</th><th class="num">Valor (Kz)</th></tr>';
-  if(doMes.length===0) html+='<tr><td colspan="6">Nenhum contrato neste mês.</td></tr>';
-  doMes.forEach(function(c){
-    html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+fmtData(c.data)+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
+  let pago=atuais.filter(function(c){ return (c.estado||'').toUpperCase()==='PAGO'; }).reduce(function(s,c){return s+Number(c.valor||0);},0);
+  let pendente=atuais.filter(function(c){ return (c.estado||'').toUpperCase()==='PENDENTE'; }).reduce(function(s,c){return s+Number(c.valor||0);},0);
+  let total=atuais.reduce(function(s,c){return s+Number(c.valor||0);},0);
+  document.getElementById('nClientes').innerText=atuais.length;
+  document.getElementById('totalPago').innerText=fmt(pago)+' Kz';
+  document.getElementById('totalPendente').innerText=fmt(pendente)+' Kz';
+  document.getElementById('totalMensal').innerText=fmt(total)+' Kz';
+  document.getElementById('nVencidos').innerText=vencidos.length;
+  document.getElementById('nAvencer').innerText=avencer.length;
+  todos.sort(function(a,b){
+    let da=parseData(a.data), dbb=parseData(b.data);
+    return (dbb?dbb.getTime():0)-(da?da.getTime():0);
   });
-  html+='<tr class="total"><td colspan="5">TOTAL DO MÊS</td><td class="num">'+fmt(totalMes)+' Kz</td></tr></table>';
-  html+='<div class="sec">2. TODOS OS CLIENTES ATUAIS</div>';
-  html+='<table><tr><th>Ficha</th><th>Cliente</th><th>Telefone</th><th>Plano</th><th>Vence</th><th>Estado</th><th class="num">Valor (Kz)</th></tr>';
-  atuais.forEach(function(c){
-    let v=vencimento(c);
-    html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.telefone||c.tel||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+(v?v.toLocaleDateString('pt-PT'):'-')+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
+  let ultimos=todos.slice(0,10);
+  let html='<table><tr><th>Ficha</th><th>Cliente</th><th>Plano</th><th>Data</th><th>Estado</th><th class="num">Valor (Kz)</th></tr>';
+  ultimos.forEach(function(c){
+    let d=parseData(c.data);
+    html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+(d?d.toLocaleDateString('pt-PT'):'-')+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
   });
-  html+='<tr class="total"><td colspan="6">TOTAL MENSAL ATUAL ('+atuais.length+' instalações)</td><td class="num">'+fmt(totalAtual)+' Kz</td></tr></table>';
-  html+='<div class="assinatura"><div><div class="lin"></div><b>ELABORADO POR</b></div><div><div class="lin"></div><b>A DIREÇÃO</b><div>AFOCING CONNECTIVITY ANGOLA</div></div></div>';
-  html+='<p style="text-align:center;font-size:11px;margin-top:24px">Cabinda, '+new Date().toLocaleDateString('pt-PT')+'</p>';
-  document.getElementById('folha').innerHTML=html;
+  html+='</table>';
+  document.getElementById('lista').innerHTML=html;
 }
-let agora=new Date();
-document.getElementById('mes').value=agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0');
 let ja=false;
 firebase.auth().onAuthStateChanged(function(user){
   if(user){
