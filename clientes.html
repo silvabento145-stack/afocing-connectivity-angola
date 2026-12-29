@@ -55,6 +55,8 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin-bo
 <a href="contratos.html">📄 <span>Contratos</span></a>
 <a href="gestao.html">📅 <span>Gestão / Vencimentos</span></a>
 <a href="mensagens.html">📢 <span>Mensagens</span></a>
+<a href="relatorio.html">🧾 <span>Relatório Mensal</span></a>
+<a href="relatorio-anual.html">📆 <span>Fecho / Abertura do Ano</span></a>
 <a href="planos.html">📦 <span>Planos</span></a>
 <a href="novo-cliente.html">➕ <span>Novo Cliente</span></a>
 <a href="criar-contrato.html">📝 <span>Criar Contratos</span></a>
@@ -109,7 +111,7 @@ async function sair(event){
   window.location.href = 'login-admin.html';
 }
 
-let linhas = []; // uma linha por instalação + clientes sem contrato
+let linhas = [];
 let filtroAtual = 'todos';
 
 function parseData(d){ if(!d) return null; if(d.seconds) return new Date(d.seconds*1000); return new Date(d+'T12:00:00'); }
@@ -130,7 +132,6 @@ async function carregar(){
   lista.innerHTML = 'A carregar...';
   try{
     linhas = [];
-    // 1) Cada contrato atual = uma instalação = uma linha
     let snapCon = await db.collection('contratos').get();
     let nomesComContrato = new Set();
     snapCon.forEach(function(d){
@@ -150,7 +151,6 @@ async function carregar(){
         clienteId: null
       });
     });
-    // 2) Clientes registados ainda sem contrato atual
     let snapCli = await db.collection('clientes').get();
     snapCli.forEach(function(d){
       let c = d.data();
@@ -231,10 +231,44 @@ function fazerContrato(idx){
 async function apagar(idx){
   let c = linhas[idx];
   if(c.contrato){
-    if(!confirm('Apagar esta instalação?\n\n'+c.nome+' - Ficha '+(c.contrato.ficha||'-')+' ('+(c.morador||'')+')\n\nSó apaga ESTE contrato. Se a pessoa tiver outra instalação, ela fica.\n\nNão tem como voltar atrás!')) return;
+    let ficha = String(c.contrato.ficha || '');
+    if(!confirm('Apagar em todo o lado?\n\n'+c.nome+' - Ficha '+(ficha||'-')+' ('+(c.morador||'')+')\n\nApaga este contrato, o histórico de renovações desta ficha e, se não tiver outra instalação, também o registo do cliente.\nA ficha fica livre para outro cliente.\n\nNão tem como voltar atrás!')) return;
     try{
-      await db.collection('contratos').doc(c.contrato._id).delete();
-      alert('✅ Instalação apagada!');
+      let snapCon = await db.collection('contratos').get();
+      let apagarContratos = [];
+      let temOutraInstalacao = false;
+      snapCon.forEach(function(d){
+        let ct = d.data();
+        let mesmaFicha = ficha && String(ct.ficha || '') === ficha;
+        if(mesmaFicha || d.id === c.contrato._id){
+          apagarContratos.push(d.id);
+        } else if((ct.estado||'').toUpperCase() !== 'RENOVADO'){
+          let nomeCt = (ct.cliente||ct.nome||'').trim().toLowerCase();
+          let biCt = (ct.bi||'').trim().toUpperCase();
+          if(nomeCt === c.nome.trim().toLowerCase() || (c.bi && biCt && biCt === c.bi.trim().toUpperCase())){
+            temOutraInstalacao = true;
+          }
+        }
+      });
+      for(let i=0;i<apagarContratos.length;i++){
+        await db.collection('contratos').doc(apagarContratos[i]).delete();
+      }
+      if(!temOutraInstalacao){
+        let snapCli = await db.collection('clientes').get();
+        let apagarClientes = [];
+        snapCli.forEach(function(d){
+          let cli = d.data();
+          let nomeCli = (cli.nome||'').trim().toLowerCase();
+          let biCli = (cli.bi||'').trim().toUpperCase();
+          if(nomeCli === c.nome.trim().toLowerCase() || (c.bi && biCli && biCli === c.bi.trim().toUpperCase())){
+            apagarClientes.push(d.id);
+          }
+        });
+        for(let i=0;i<apagarClientes.length;i++){
+          await db.collection('clientes').doc(apagarClientes[i]).delete();
+        }
+      }
+      alert('✅ Apagado em todo o lado! A ficha '+(ficha||'-')+' ficou livre.');
       carregar();
     }catch(e){ alert('Erro ao apagar: '+e.message); }
   } else {
