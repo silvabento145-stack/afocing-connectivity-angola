@@ -30,9 +30,11 @@ input:focus,select:focus,textarea:focus{background:#eef2ff;box-shadow:0 0 0 2px 
 input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 #editarSelect{background:#fff7ed;box-shadow:0 0 0 2px #ff6d00;font-weight:700}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.btn{width:100%;background:#1a237e;color:white;border:none;padding:13px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:14px}
-.btn-laranja{background:#ff6d00}
-.btn-verde{background:#16a34a}
+.btn{width:100%;background:#1a237e;color:white;border:none;padding:15px;border-radius:14px;font-weight:800;cursor:pointer;margin-top:14px;box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.35);transition:.15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 22px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
+.btn:active{transform:translateY(2px);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.btn-laranja{background:linear-gradient(180deg,#ff8a2a,#ff6d00)}
+.btn-verde{background:linear-gradient(180deg,#22c55e,#16a34a)}
 .badge{background:#ff6d00;color:white;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
 .msg{padding:12px;border-radius:10px;font-size:13px;font-weight:700;margin-top:12px;display:none;text-align:center}
 .msg.sucesso{background:#dcfce7;color:#166534;display:block}
@@ -88,7 +90,7 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 <div class="card">
 <label>✏️ Editar contrato existente (ou deixa vazio para criar novo)</label>
 <select id="editarSelect" onchange="carregarParaEditar()"><option value="">-- Criar contrato novo --</option></select>
-<button class="btn" id="btnCancelarEdicao" style="display:none;background:#64748b" onclick="cancelarEdicao()">❌ CANCELAR EDIÇÃO</button>
+<button class="btn" id="btnCancelarEdicao" style="display:none;background:linear-gradient(180deg,#94a3b8,#64748b)" onclick="cancelarEdicao()">❌ CANCELAR EDIÇÃO</button>
 <div class="ficha-top">
 <div><label>📄 Ficha Nº (automático)</label><input id="ficha" type="number" placeholder="A calcular..." readonly></div>
 <div><label>📅 Data do Contrato *</label><input id="data" type="date"></div>
@@ -136,11 +138,11 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 <div id="msg" class="msg"></div>
 <button class="btn btn-verde" onclick="verPapel()">📄 VER CONTRATO EM PAPEL</button>
 <button class="btn btn-laranja" id="btnSalvar" onclick="salvarContrato()">✅ CRIAR CONTRATO</button>
-<button class="btn" style="background:#64748b" onclick="window.location.href='clientes.html'">⬅️ VOLTAR PARA CLIENTES</button>
+<button class="btn" style="background:linear-gradient(180deg,#94a3b8,#64748b)" onclick="window.location.href='clientes.html'">⬅️ VOLTAR PARA CLIENTES</button>
 </div>
 <div id="papel"></div>
 <button class="btn btn-verde" id="btnImprimirPapel" style="display:none" onclick="window.print()">🖨️ IMPRIMIR / GUARDAR PDF</button>
-<button class="btn" id="btnFecharPapel" style="display:none;background:#64748b" onclick="fecharPapel()">❌ FECHAR PRÉ-VISUALIZAÇÃO</button>
+<button class="btn" id="btnFecharPapel" style="display:none;background:linear-gradient(180deg,#94a3b8,#64748b)" onclick="fecharPapel()">❌ FECHAR PRÉ-VISUALIZAÇÃO</button>
 </div>
 <script>
 const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
