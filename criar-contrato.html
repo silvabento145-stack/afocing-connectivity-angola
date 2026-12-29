@@ -28,6 +28,7 @@ label{font-size:13px;font-weight:700;color:#1a237e;display:block;margin-top:12px
 input,select,textarea{width:100%;padding:12px;border:none;outline:none;border-radius:10px;font-size:14px;background:#f1f5f9}
 input:focus,select:focus,textarea:focus{background:#eef2ff;box-shadow:0 0 0 2px #1a237e}
 input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
+#editarSelect{background:#fff7ed;box-shadow:0 0 0 2px #ff6d00;font-weight:700}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .btn{width:100%;background:#1a237e;color:white;border:none;padding:13px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:14px}
 .btn-laranja{background:#ff6d00}
@@ -83,8 +84,11 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>📝 Criar Contrato</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
+<div class="top"><div><h1 id="tituloTop">📝 Criar Contrato</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
 <div class="card">
+<label>✏️ Editar contrato existente (ou deixa vazio para criar novo)</label>
+<select id="editarSelect" onchange="carregarParaEditar()"><option value="">-- Criar contrato novo --</option></select>
+<button class="btn" id="btnCancelarEdicao" style="display:none;background:#64748b" onclick="cancelarEdicao()">❌ CANCELAR EDIÇÃO</button>
 <div class="ficha-top">
 <div><label>📄 Ficha Nº (automático)</label><input id="ficha" type="number" placeholder="A calcular..." readonly></div>
 <div><label>📅 Data do Contrato *</label><input id="data" type="date"></div>
@@ -131,7 +135,7 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 </div>
 <div id="msg" class="msg"></div>
 <button class="btn btn-verde" onclick="verPapel()">📄 VER CONTRATO EM PAPEL</button>
-<button class="btn btn-laranja" onclick="salvarContrato()">✅ CRIAR CONTRATO</button>
+<button class="btn btn-laranja" id="btnSalvar" onclick="salvarContrato()">✅ CRIAR CONTRATO</button>
 <button class="btn" style="background:#64748b" onclick="window.location.href='clientes.html'">⬅️ VOLTAR PARA CLIENTES</button>
 </div>
 <div id="papel"></div>
@@ -169,6 +173,9 @@ async function sair(event){
 }
 let planos = [];
 let clientes = [];
+let contratosAtuais = [];
+let editandoId = null;
+let dadosAntigos = null;
 function fmt(n){ return Number(n||0).toLocaleString('pt-AO'); }
 function fmtData(d){ if(!d) return ''; return new Date(d+'T12:00:00').toLocaleDateString('pt-PT'); }
 async function proximaFicha(){
@@ -183,6 +190,7 @@ async function proximaFicha(){
   return n;
 }
 async function carregarProximaFicha(){
+  if(editandoId) return;
   try{
     let n = await proximaFicha();
     document.getElementById('ficha').value = n;
@@ -190,6 +198,76 @@ async function carregarProximaFicha(){
     document.getElementById('ficha').value = '';
     document.getElementById('ficha').placeholder = 'Erro: ' + e.message;
   }
+}
+async function carregarContratosParaEditar(){
+  contratosAtuais = [];
+  try{
+    let snap = await db.collection('contratos').get();
+    snap.forEach(function(d){
+      let ct = d.data(); ct._id = d.id;
+      if((ct.estado||'').toUpperCase() === 'RENOVADO') return;
+      contratosAtuais.push(ct);
+    });
+  }catch(e){ return; }
+  contratosAtuais.sort(function(a,b){ return Number(a.ficha||0)-Number(b.ficha||0); });
+  let sel = document.getElementById('editarSelect');
+  let opcoes = '<option value="">-- Criar contrato novo --</option>';
+  for(let i=0;i<contratosAtuais.length;i++){
+    let ct = contratosAtuais[i];
+    opcoes += '<option value="' + i + '">Ficha ' + (ct.ficha||'-') + ' - ' + ((ct.cliente||ct.nome||'').toUpperCase()) + '</option>';
+  }
+  sel.innerHTML = opcoes;
+}
+function carregarParaEditar(){
+  let idx = document.getElementById('editarSelect').value;
+  if(idx === '' || idx === null){ cancelarEdicao(); return; }
+  let ct = contratosAtuais[Number(idx)];
+  editandoId = ct._id;
+  dadosAntigos = { nome: (ct.cliente||ct.nome||'').trim().toUpperCase(), bi: (ct.bi||'').trim().toUpperCase() };
+  document.getElementById('ficha').value = ct.ficha || '';
+  document.getElementById('data').value = ct.data || '';
+  atualizarVencimento();
+  if(ct.vencimento) document.getElementById('vencimento').value = ct.vencimento;
+  document.getElementById('cliente').value = ct.cliente || ct.nome || '';
+  document.getElementById('bi').value = ct.bi || '';
+  document.getElementById('telefone').value = ct.telefone || ct.tel || '';
+  document.getElementById('morador').value = ct.morador || ct.endereco || '';
+  document.getElementById('municipio').value = ct.municipio || 'CABINDA';
+  document.getElementById('planoNome').value = ct.planoNome || ct.plano || '';
+  document.getElementById('servico').value = ct.servico || ct.tipoServico || 'INTERNET ILIMITADA';
+  document.getElementById('valor').value = ct.valor || ct.preco || '';
+  document.getElementById('instalacao').value = ct.instalacao || '';
+  document.getElementById('totalMbps').value = ct.totalMbps || ct.total || '';
+  document.getElementById('download').value = ct.download || '';
+  document.getElementById('upload').value = ct.upload || '';
+  document.getElementById('equipamento').value = ct.equipamento || 'ANTENA, POE, CABOS E ROTEADOR';
+  document.getElementById('servicoInstalacao').value = ct.servicoInstalacao || '';
+  document.getElementById('estado').value = (ct.estado||'PAGO').toUpperCase();
+  if(ct.obs) document.getElementById('obs').value = ct.obs;
+  document.getElementById('tituloTop').innerText = '✏️ Editar Contrato - Ficha ' + (ct.ficha||'-');
+  document.getElementById('btnSalvar').innerText = '💾 GUARDAR ALTERAÇÕES';
+  document.getElementById('btnCancelarEdicao').style.display = 'block';
+  let msg = document.getElementById('msg');
+  msg.className = 'msg sucesso';
+  msg.innerText = 'A editar a ficha ' + (ct.ficha||'-') + '. Corrige o que quiseres e guarda.';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function cancelarEdicao(){
+  editandoId = null;
+  dadosAntigos = null;
+  document.getElementById('editarSelect').value = '';
+  document.getElementById('tituloTop').innerText = '📝 Criar Contrato';
+  document.getElementById('btnSalvar').innerText = '✅ CRIAR CONTRATO';
+  document.getElementById('btnCancelarEdicao').style.display = 'none';
+  document.getElementById('cliente').value = '';
+  document.getElementById('bi').value = '';
+  document.getElementById('telefone').value = '';
+  document.getElementById('morador').value = '';
+  document.getElementById('planoNome').value = '';
+  document.getElementById('valor').value = '';
+  document.getElementById('data').value = new Date().toISOString().split('T')[0];
+  atualizarVencimento();
+  carregarProximaFicha();
 }
 function verPapel(){
   let ficha = document.getElementById('ficha').value || '___';
@@ -297,6 +375,7 @@ async function carregarClientes(){
   });
 }
 document.getElementById('cliente').addEventListener('change', function(){
+  if(editandoId) return;
   let valorCliente = document.getElementById('cliente').value.toLowerCase();
   let c = null;
   for(let i=0;i<clientes.length;i++){ if((clientes[i].nome||'').toLowerCase() === valorCliente){ c = clientes[i]; break; } }
@@ -307,33 +386,74 @@ document.getElementById('cliente').addEventListener('change', function(){
     document.getElementById('municipio').value = c.municipio || 'CABINDA';
   }
 });
-async function garantirClienteExiste(){
+function dadosDoFormulario(ficha){
+  let cliente = document.getElementById('cliente').value.trim();
+  let planoNome = document.getElementById('planoNome').value.trim();
+  return {
+    cliente: cliente.toUpperCase(),
+    nome: cliente.toUpperCase(),
+    bi: document.getElementById('bi').value,
+    telefone: document.getElementById('telefone').value,
+    tel: document.getElementById('telefone').value,
+    morador: document.getElementById('morador').value,
+    endereco: document.getElementById('morador').value,
+    municipio: document.getElementById('municipio').value,
+    data: document.getElementById('data').value,
+    vencimento: document.getElementById('vencimento').value,
+    ficha: String(ficha),
+    plano: planoNome.toUpperCase(),
+    planoNome: planoNome.toUpperCase(),
+    servico: document.getElementById('servico').value,
+    tipoServico: document.getElementById('servico').value,
+    valor: document.getElementById('valor').value,
+    preco: document.getElementById('valor').value,
+    instalacao: document.getElementById('instalacao').value,
+    total: document.getElementById('totalMbps').value,
+    totalMbps: document.getElementById('totalMbps').value,
+    download: document.getElementById('download').value,
+    upload: document.getElementById('upload').value,
+    equipamento: document.getElementById('equipamento').value,
+    servicoInstalacao: document.getElementById('servicoInstalacao').value,
+    estado: document.getElementById('estado').value,
+    obs: document.getElementById('obs').value,
+    modelo: 'branca-com-borda'
+  };
+}
+async function sincronizarCliente(){
   let nome = document.getElementById('cliente').value.trim().toUpperCase();
   let bi = document.getElementById('bi').value.trim();
   let tel = document.getElementById('telefone').value.trim();
   if(!nome) return;
   try{
     let snap = await db.collection('clientes').get();
-    let existe = false;
+    let encontrados = [];
     snap.forEach(function(d){
       let c = d.data();
       let nomeC = ((c.nome || '') + '').toUpperCase().trim();
       let biC = ((c.bi || '') + '').toUpperCase().trim();
-      if(nomeC === nome || (bi && biC && biC === bi.toUpperCase())){ existe = true; }
+      let matchNovo = nomeC === nome || (bi && biC && biC === bi.toUpperCase());
+      let matchAntigo = dadosAntigos && (nomeC === dadosAntigos.nome || (dadosAntigos.bi && biC && biC === dadosAntigos.bi));
+      if(matchNovo || matchAntigo){ encontrados.push(d.id); }
     });
-    if(!existe){
-      await db.collection('clientes').add({
-        nome: nome,
-        bi: bi,
-        telefone: tel,
-        tel: tel,
-        endereco: document.getElementById('morador').value,
-        morador: document.getElementById('morador').value,
-        municipio: document.getElementById('municipio').value,
-        plano: document.getElementById('planoNome').value.toUpperCase(),
-        servico: document.getElementById('servico').value,
-        criado: Date.now()
-      });
+    let dados = {
+      nome: nome,
+      bi: bi,
+      telefone: tel,
+      tel: tel,
+      endereco: document.getElementById('morador').value,
+      morador: document.getElementById('morador').value,
+      municipio: document.getElementById('municipio').value,
+      plano: document.getElementById('planoNome').value.toUpperCase(),
+      servico: document.getElementById('servico').value
+    };
+    if(encontrados.length === 0){
+      dados.criado = Date.now();
+      await db.collection('clientes').add(dados);
+    } else {
+      await db.collection('clientes').doc(encontrados[0]).update(dados);
+      for(let i=1;i<encontrados.length;i++){
+        await db.collection('clientes').doc(encontrados[i]).delete();
+      }
     }
   }catch(e){}
 }
@@ -347,51 +467,26 @@ async function salvarContrato(){
     msg.innerText = 'Escolhe o plano e preenche nome e valor!';
     return;
   }
-  let fichaAuto;
   try{
-    fichaAuto = await proximaFicha();
-  }catch(e){
-    msg.className = 'msg erro';
-    msg.innerText = 'Erro ao calcular a ficha: ' + e.message;
-    return;
-  }
-  document.getElementById('ficha').value = fichaAuto;
-  try{
-    await garantirClienteExiste();
-    await db.collection('contratos').add({
-      cliente: cliente.toUpperCase(),
-      nome: cliente.toUpperCase(),
-      bi: document.getElementById('bi').value,
-      telefone: document.getElementById('telefone').value,
-      tel: document.getElementById('telefone').value,
-      morador: document.getElementById('morador').value,
-      endereco: document.getElementById('morador').value,
-      municipio: document.getElementById('municipio').value,
-      data: document.getElementById('data').value,
-      vencimento: document.getElementById('vencimento').value,
-      ficha: String(fichaAuto),
-      plano: planoNome.toUpperCase(),
-      planoNome: planoNome.toUpperCase(),
-      servico: document.getElementById('servico').value,
-      tipoServico: document.getElementById('servico').value,
-      valor: document.getElementById('valor').value,
-      preco: document.getElementById('valor').value,
-      instalacao: document.getElementById('instalacao').value,
-      total: document.getElementById('totalMbps').value,
-      totalMbps: document.getElementById('totalMbps').value,
-      download: document.getElementById('download').value,
-      upload: document.getElementById('upload').value,
-      equipamento: document.getElementById('equipamento').value,
-      servicoInstalacao: document.getElementById('servicoInstalacao').value,
-      estado: document.getElementById('estado').value,
-      obs: document.getElementById('obs').value,
-      modelo: 'branca-com-borda',
-      criado: Date.now()
-    });
-    msg.className = 'msg sucesso';
-    msg.innerText = 'Contrato criado! Ficha Nº ' + fichaAuto;
-    localStorage.removeItem('afocing_cliente_contrato');
-    setTimeout(function(){ window.location.href='contratos.html'; }, 1200);
+    if(editandoId){
+      let fichaAtual = document.getElementById('ficha').value;
+      await db.collection('contratos').doc(editandoId).update(dadosDoFormulario(fichaAtual));
+      await sincronizarCliente();
+      msg.className = 'msg sucesso';
+      msg.innerText = '✅ Alterações guardadas! Ficha Nº ' + fichaAtual;
+      setTimeout(function(){ window.location.href='clientes.html'; }, 1200);
+    } else {
+      let fichaAuto = await proximaFicha();
+      document.getElementById('ficha').value = fichaAuto;
+      await sincronizarCliente();
+      let dados = dadosDoFormulario(fichaAuto);
+      dados.criado = Date.now();
+      await db.collection('contratos').add(dados);
+      msg.className = 'msg sucesso';
+      msg.innerText = 'Contrato criado! Ficha Nº ' + fichaAuto;
+      localStorage.removeItem('afocing_cliente_contrato');
+      setTimeout(function(){ window.location.href='contratos.html'; }, 1200);
+    }
   }catch(e){
     msg.className = 'msg erro';
     msg.innerText = 'Erro: ' + e.message;
@@ -419,6 +514,7 @@ firebase.auth().onAuthStateChanged(function(user){
       carregarPlanos();
       carregarClientes();
       carregarProximaFicha();
+      carregarContratosParaEditar();
     }
   } else {
     localStorage.removeItem('afocing_logado');
