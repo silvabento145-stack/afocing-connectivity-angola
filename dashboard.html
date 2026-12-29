@@ -37,7 +37,6 @@ table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{border:1px solid #e2e8f0;padding:7px;text-align:left}
 th{background:#e8eaf6;color:#1a237e}
 td.num,th.num{text-align:right}
-tr.total td{font-weight:800;background:#e8eaf6}
 .cabecalho-print{display:none;text-align:center;color:#111}
 .cabecalho-print img{width:58px;height:58px;object-fit:contain}
 .cabecalho-print h2{font-size:20px;font-weight:800}
@@ -50,11 +49,9 @@ tr.total td{font-weight:800;background:#e8eaf6}
 @page{size:A4;margin:0}
 @media print{
 body{background:white;display:block}
-.sidebar,.top,.btn{display:none!important}
+.sidebar,.top,.btn,.grid,.card h3{display:none!important}
 .main{padding:14mm}
-.grid{grid-template-columns:1fr 1fr 1fr}
-.cx{border:1px solid #cbd5e1}
-.card{padding:0;margin-top:12px}
+.card{padding:0;margin-top:0}
 .cabecalho-print{display:block}
 .assinatura{display:grid}
 }
@@ -149,7 +146,7 @@ async function carregar(){
     let v=vencimento(c);
     html+='<tr><td>'+escapar(c.ficha||'-')+'</td><td>'+escapar(c.cliente||c.nome||'-')+'</td><td>'+escapar(c.telefone||c.tel||'-')+'</td><td>'+escapar(c.planoNome||c.plano||c.servico||'-')+'</td><td>'+(d?d.toLocaleDateString('pt-PT'):'-')+'</td><td>'+(v?v.toLocaleDateString('pt-PT'):'-')+'</td><td>'+escapar(c.estado||'-')+'</td><td class="num">'+fmt(c.valor)+'</td></tr>';
   });
-  html+='<tr class="total"><td colspan="7">TOTAL MENSAL ATUAL ('+atuais.length+' instalações)</td><td class="num">'+fmt(total)+' Kz</td></tr></table>';
+  html+='</table>';
   document.getElementById('lista').innerHTML=html;
 }
 let ja=false;
