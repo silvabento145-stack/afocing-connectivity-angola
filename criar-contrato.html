@@ -64,7 +64,6 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 </style>
 </head>
 <body>
-<script>if(localStorage.getItem('afocing_logado')!=='sim'){window.location.href='login-admin.html';}</script>
 <div class="sidebar">
 <div class="logo"><img src="logo-afoncing.png"><h2>AFOCING</h2><p>CONNECTIVITY ANGOLA</p></div>
 <div class="menu">
@@ -72,16 +71,19 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 <a href="clientes.html">👥 <span>Clientes</span></a>
 <a href="contratos.html">📄 <span>Contratos</span></a>
 <a href="gestao.html">📅 <span>Gestão / Vencimentos</span></a>
+<a href="mensagens.html">📢 <span>Mensagens</span></a>
+<a href="relatorio.html">🧾 <span>Relatório Mensal</span></a>
+<a href="relatorio-anual.html">📆 <span>Fecho / Abertura do Ano</span></a>
 <a href="planos.html">📦 <span>Planos</span></a>
 <a href="novo-cliente.html">➕ <span>Novo Cliente</span></a>
 <a href="criar-contrato.html" class="ativo">📝 <span>Criar Contratos</span></a>
 <a href="funcionarios.html">👤 <span>Funcionários</span></a>
 <a href="config.html">⚙️ <span>Configurações</span></a>
-<a href="#" onclick="sair()">🚪 <span>Sair</span></a>
+<a href="#" onclick="sair(event)">🚪 <span>Sair</span></a>
 </div>
 </div>
 <div class="main">
-<div class="top"><div><h1>📝 Criar Contrato</h1><p>Logado: <span id="emailTop"></span></p></div><div class="badge">DONO</div></div>
+<div class="top"><div><h1>📝 Criar Contrato</h1><p>Logado: <span id="emailTop">A verificar...</span></p></div><div class="badge">DONO</div></div>
 <div class="card">
 <div class="ficha-top">
 <div><label>📄 Ficha Nº (automático)</label><input id="ficha" type="number" placeholder="A calcular..." readonly></div>
@@ -140,7 +142,6 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 const firebaseConfig = { apiKey: "AIzaSyB5y95KKZuDuBnpd6TN-_W4xmgX7d5AJe4", authDomain: "afocing2.firebaseapp.com", projectId: "afocing2", storageBucket: "afocing2.firebasestorage.app", messagingSenderId: "264229206415", appId: "1:264229206415:web:b6265d273f9f98c6da33fa", measurementId: "G-4S8V176MJ1" };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-document.getElementById('emailTop').innerText = localStorage.getItem('afocing_user') || 'silvabento145@gmail.com';
 document.getElementById('data').value = new Date().toISOString().split('T')[0];
 function atualizarVencimento(){
   let d = document.getElementById('data').value;
@@ -160,27 +161,35 @@ function atualizarVencimento(){
 document.getElementById('data').addEventListener('change', atualizarVencimento);
 document.getElementById('data').addEventListener('input', atualizarVencimento);
 atualizarVencimento();
-function sair(){ localStorage.removeItem('afocing_logado'); window.location.href='login-admin.html'; }
+async function sair(event){
+  if(event) event.preventDefault();
+  try{ await firebase.auth().signOut(); }catch(e){}
+  localStorage.removeItem('afocing_logado');
+  window.location.href='login-admin.html';
+}
 let planos = [];
 let clientes = [];
 function fmt(n){ return Number(n||0).toLocaleString('pt-AO'); }
 function fmtData(d){ if(!d) return ''; return new Date(d+'T12:00:00').toLocaleDateString('pt-PT'); }
 async function proximaFicha(){
   let usadas = {};
-  try{
-    let snap = await db.collection('contratos').get();
-    snap.forEach(function(d){
-      let f = Number(d.data().ficha);
-      if(f && f > 0){ usadas[f] = true; }
-    });
-  }catch(e){ return 1; }
+  let snap = await db.collection('contratos').get();
+  snap.forEach(function(d){
+    let f = Number(d.data().ficha);
+    if(f && f > 0){ usadas[f] = true; }
+  });
   let n = 1;
   while(usadas[n]){ n++; }
   return n;
 }
 async function carregarProximaFicha(){
-  let n = await proximaFicha();
-  document.getElementById('ficha').value = n;
+  try{
+    let n = await proximaFicha();
+    document.getElementById('ficha').value = n;
+  }catch(e){
+    document.getElementById('ficha').value = '';
+    document.getElementById('ficha').placeholder = 'Erro: ' + e.message;
+  }
 }
 function verPapel(){
   let ficha = document.getElementById('ficha').value || '___';
@@ -272,6 +281,8 @@ function escolherPlano(){
   document.getElementById('valor').value = p.preco || '';
   document.getElementById('instalacao').value = p.instalacao || 0;
   document.getElementById('totalMbps').value = total;
+  document.getElementById('download').value = p.download || '';
+  document.getElementById('upload').value = p.upload || '';
 }
 async function carregarClientes(){
   let snap = await db.collection('clientes').get().catch(function(){ return null; });
@@ -336,7 +347,14 @@ async function salvarContrato(){
     msg.innerText = 'Escolhe o plano e preenche nome e valor!';
     return;
   }
-  let fichaAuto = await proximaFicha();
+  let fichaAuto;
+  try{
+    fichaAuto = await proximaFicha();
+  }catch(e){
+    msg.className = 'msg erro';
+    msg.innerText = 'Erro ao calcular a ficha: ' + e.message;
+    return;
+  }
   document.getElementById('ficha').value = fichaAuto;
   try{
     await garantirClienteExiste();
@@ -390,9 +408,23 @@ if(salvo){
     document.getElementById('municipio').value = c.municipio || 'CABINDA';
   }catch(e){}
 }
-carregarPlanos();
-carregarClientes();
-carregarProximaFicha();
+let ja = false;
+firebase.auth().onAuthStateChanged(function(user){
+  if(user){
+    document.getElementById('emailTop').innerText = user.email;
+    localStorage.setItem('afocing_logado','sim');
+    localStorage.setItem('afocing_user',user.email);
+    if(!ja){
+      ja = true;
+      carregarPlanos();
+      carregarClientes();
+      carregarProximaFicha();
+    }
+  } else {
+    localStorage.removeItem('afocing_logado');
+    window.location.href='login-admin.html';
+  }
+});
 </script>
 </body>
 </html>
