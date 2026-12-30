@@ -135,7 +135,7 @@ input#vencimento,input#ficha{background:#e2e8f0;color:#1a237e;font-weight:700}
 <div><label>Equipamento Fornecido</label><input id="equipamento" value="ANTENA, POE, CABOS E ROTEADOR"></div>
 <div><label>Serviço de Instalação</label><input id="servicoInstalacao" placeholder="Ex: Instalação Completa"></div>
 </div>
-<div><label>Situação</label><select id="estado"><option>PAGO</option><option>PENDENTE</option><option>ATIVO</option></select></div>
+<div><label>Situação</label><select id="estado"><option>PAGO</option><option>PENDENTE</option></select></div>
 <label>Observação (no fim da folha - podes apagar / alterar quando quiseres)</label>
 <textarea id="obs" rows="4">A ANTENA, CABOS, POE, E OUTROS SEUS COMPONENTES, SÃO PROPRIEDADE DA EMPRESA E OS SERVIÇOS SÓ SERÃO EXECUTADOS APÓS APRESENTAÇÃO DE PROVA DE PAGAMENTOS A NOSSA ÁREA COMERCIAL. CARO CLIENTE, INFORMAMOS QUE DENTRO DE 72 HORAS, OS TÉCNICOS VIRÃO FAZER A INSTALAÇÃO.</textarea>
 </div>
@@ -252,7 +252,8 @@ function carregarParaEditar(){
   document.getElementById('upload').value = ct.upload || '';
   document.getElementById('equipamento').value = ct.equipamento || 'ANTENA, POE, CABOS E ROTEADOR';
   document.getElementById('servicoInstalacao').value = ct.servicoInstalacao || '';
-  document.getElementById('estado').value = (ct.estado||'PAGO').toUpperCase();
+  let est = (ct.estado||'PAGO').toUpperCase();
+  document.getElementById('estado').value = (est === 'PENDENTE') ? 'PENDENTE' : 'PAGO';
   if(ct.obs) document.getElementById('obs').value = ct.obs;
   document.getElementById('tituloTop').innerText = '✏️ Editar Contrato - Ficha ' + (ct.ficha||'-');
   document.getElementById('textoSalvar').innerText = 'GUARDAR ALTERAÇÕES';
